@@ -7,6 +7,7 @@ import 'hyper_menu_model.dart';
 import 'hyper_menu_style.dart';
 
 /// 右键或长按 child 时，在指针或触点位置打开菜单。
+/// items 和所有 groups 均无菜单项时不打开浮层，也不消费菜单触发手势。
 class HyperContextMenu extends StatefulWidget {
   const HyperContextMenu({
     super.key,
@@ -42,6 +43,16 @@ class _HyperContextMenuState extends State<HyperContextMenu> {
   final FocusNode _focusNode = FocusNode();
   bool _open = false;
   Offset? _position;
+  bool get _canOpen =>
+      widget.enabled &&
+      (widget.items.isNotEmpty ||
+          widget.groups.any((group) => group.items.isNotEmpty));
+
+  @override
+  void didUpdateWidget(covariant HyperContextMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_canOpen) _open = false;
+  }
 
   @override
   void dispose() {
@@ -50,7 +61,7 @@ class _HyperContextMenuState extends State<HyperContextMenu> {
   }
 
   void _show(Offset? position) {
-    if (!widget.enabled) return;
+    if (!_canOpen) return;
     setState(() {
       _position = position;
       _open = true;
@@ -58,7 +69,7 @@ class _HyperContextMenuState extends State<HyperContextMenu> {
   }
 
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
-    if (!widget.enabled || event is! KeyDownEvent) {
+    if (!_canOpen || event is! KeyDownEvent) {
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
@@ -79,17 +90,17 @@ class _HyperContextMenuState extends State<HyperContextMenu> {
       trigger: HyperOverlayTrigger.manual,
       anchorPosition: _position,
       transitionBuilder: widget.transitionBuilder,
-      isOpen: _open,
+      isOpen: _open && _canOpen,
       onOpenChanged: (open) => setState(() => _open = open),
       anchor: GestureDetector(
         behavior: HitTestBehavior.translucent,
-        onSecondaryTapDown: widget.enabled
+        onSecondaryTapDown: _canOpen
             ? (details) {
                 _focusNode.requestFocus();
                 _show(details.localPosition);
               }
             : null,
-        onLongPressStart: widget.enabled && widget.enableLongPress
+        onLongPressStart: _canOpen && widget.enableLongPress
             ? (details) {
                 _focusNode.requestFocus();
                 _show(details.localPosition);

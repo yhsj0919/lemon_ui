@@ -65,6 +65,24 @@ class _HyperTablePageState extends State<HyperTableDemoPage> {
   bool _failChild = false;
   int _childFetches = 0;
   Set<Object> _treeSelection = {};
+  List<_TreeRecord> _reorderRoots = _syncRoots;
+
+  void _reorderTreeSiblings(_TreeRecord? parent, List<_TreeRecord> siblings) {
+    _TreeRecord update(_TreeRecord row) => _TreeRecord(
+      row.id,
+      row.name,
+      row.depth,
+      children: row.id == parent?.id
+          ? siblings
+          : row.children.map(update).toList(),
+    );
+    setState(
+      () => _reorderRoots = parent == null
+          ? siblings
+          : _reorderRoots.map(update).toList(),
+    );
+  }
+
   late final _treeColumns = <HyperTableColumn<_TreeRecord>>[
     HyperTableColumn(id: 'name', title: '名称', value: (r) => r.name),
     HyperTableColumn(id: 'id', title: '标识', value: (r) => r.id),
@@ -569,15 +587,19 @@ class _HyperTablePageState extends State<HyperTableDemoPage> {
         ),
         SizedBox(height: s.sectionSpacing),
         const HyperText('同步树形审核', variant: HyperTextVariant.subsectionTitle),
-        const HyperText('按名称或深度排序时只调整同级顺序；选择子行不隐式选择父行。'),
+        const HyperText(
+          '拖动手柄仅可调整同一父节点下的顺序，父节点连同子树移动；按名称或深度排序后暂停拖动。选择子行不隐式选择父行。',
+        ),
         SizedBox(
           height: 400,
           child: HyperTable<_TreeRecord>(
             columns: _treeColumns,
-            rows: _syncRoots,
+            rows: _reorderRoots,
             rowKey: (r) => r.id,
             treeColumnId: 'name',
             childrenBuilder: (r) => r.children,
+            reorderableRows: true,
+            onSiblingRowsReordered: _reorderTreeSiblings,
             selectionMode: HyperTableSelectionMode.multiple,
             selectedKeys: _treeSelection,
             onSelectionChanged: (keys) => setState(() => _treeSelection = keys),

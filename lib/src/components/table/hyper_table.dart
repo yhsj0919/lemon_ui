@@ -38,6 +38,10 @@ import 'hyper_table_theme.dart';
 part 'hyper_table_model.dart';
 part 'hyper_table_row_height.dart';
 
+// Keep native grid drop targets from moving a flattened tree row before our
+// sibling validation runs. Owner also prevents drops from another table.
+typedef _HyperTableRowDrag = ({Object owner, trina.TrinaRow row});
+
 /// A data grid with controlled selection and local or remote data loading.
 ///
 /// The parent provides bounded width and height. Remote pagination and infinite
@@ -63,6 +67,7 @@ class HyperTable<T> extends StatefulWidget {
     this.onSelectionChanged,
     this.reorderableRows = false,
     this.onRowsReordered,
+    this.onSiblingRowsReordered,
     this.onColumnsReordered,
     this.onColumnWidthChanged,
     this.onColumnVisibilityChanged,
@@ -137,6 +142,12 @@ class HyperTable<T> extends StatefulWidget {
   final Set<Object> highlightedKeys;
   final ValueChanged<Set<Object>>? onSelectionChanged;
   final ValueChanged<List<T>>? onRowsReordered;
+
+  /// A tree row moved within its siblings. Parent is null for root rows.
+  /// The immutable sibling list includes collapsed nodes, without flattening
+  /// their descendants. Persist the order in the caller's tree data.
+  /// Requires [reorderableRows], local unpaginated data and no active sort.
+  final void Function(T? parent, List<T> siblings)? onSiblingRowsReordered;
   final ValueChanged<List<String>>? onColumnsReordered;
   final void Function(String id, double width)? onColumnWidthChanged;
   final void Function(String id, bool visible)? onColumnVisibilityChanged;
@@ -171,6 +182,8 @@ class _HyperTableState<T> extends State<HyperTable<T>>
   final Set<Object> _expanded = {}, _childLoading = {};
   final Map<Object, Object> _childErrors = {};
   final Map<Object, int> _depth = {};
+  final Map<Object, T?> _treeParents = {};
+  final Map<Object?, List<Object>> _siblingOrder = {};
   int _childrenEpoch = 0;
   bool get _tree =>
       widget.childrenBuilder != null || widget.childrenLoader != null;
@@ -504,11 +517,74 @@ class _HyperTableState<T> extends State<HyperTable<T>>
 
   bool get _canReorderRows =>
       widget.reorderableRows &&
-      widget.onRowsReordered != null &&
+      (_tree
+          ? widget.onSiblingRowsReordered != null
+          : widget.onRowsReordered != null) &&
       !_remoteMode &&
       !_paged &&
-      _sort == null &&
-      !_tree;
+      _sort == null;
+
+  List<T> _orderedSiblings(List<T> siblings, Object? parentKey) {
+    final ordered = List<T>.of(siblings);
+    final order = _siblingOrder[parentKey];
+    if (_sort != null || order == null) return ordered;
+    final rank = {for (final entry in order.indexed) entry.$2: entry.$1};
+    final positions = {
+      for (final entry in siblings.indexed) widget.rowKey(entry.$2): entry.$1,
+    };
+    ordered.sort(
+      (a, b) =>
+          (rank[widget.rowKey(a)] ??
+                  order.length + positions[widget.rowKey(a)]!)
+              .compareTo(
+                rank[widget.rowKey(b)] ??
+                    order.length + positions[widget.rowKey(b)]!,
+              ),
+    );
+    return ordered;
+  }
+
+  bool _canDropRow(trina.TrinaRow source, trina.TrinaRow target) {
+    if (!_canReorderRows || source.key == target.key) return false;
+    if (!_tree) return true;
+    final a = widget.rowKey(source.data as T),
+        b = widget.rowKey(target.data as T);
+    if (!_treeParents.containsKey(a) || !_treeParents.containsKey(b)) {
+      return false;
+    }
+    final parentA = _treeParents[a], parentB = _treeParents[b];
+    return (parentA == null ? null : widget.rowKey(parentA)) ==
+        (parentB == null ? null : widget.rowKey(parentB));
+  }
+
+  void _reorderSiblings(trina.TrinaRow source, trina.TrinaRow target) {
+    if (!_canDropRow(source, target)) return;
+    final sourceKey = widget.rowKey(source.data as T);
+    final targetKey = widget.rowKey(target.data as T);
+    final parent = _treeParents[sourceKey];
+    final parentKey = parent == null ? null : widget.rowKey(parent);
+    final siblings = _orderedSiblings(
+      parent == null
+          ? _data
+          : _children[parentKey] ?? widget.childrenBuilder?.call(parent) ?? [],
+      parentKey,
+    );
+    final from = siblings.indexWhere((r) => widget.rowKey(r) == sourceKey);
+    final to = siblings.indexWhere((r) => widget.rowKey(r) == targetKey);
+    if (from < 0 || to < 0) return;
+    siblings.insert(to, siblings.removeAt(from));
+    setState(() {
+      _siblingOrder[parentKey] = siblings.map(widget.rowKey).toList();
+      if (parentKey != null && _children.containsKey(parentKey)) {
+        _children[parentKey] = List.of(siblings);
+      }
+      _hoveredRow.value = null;
+      _hoverLiftRect.value = null;
+      _replaceRows();
+    });
+    widget.onSiblingRowsReordered?.call(parent, List.unmodifiable(siblings));
+  }
+
   bool get _remoteMode => widget.dataMode != HyperTableDataMode.local;
   bool get _paged =>
       widget.dataMode == HyperTableDataMode.paginated ||
@@ -533,6 +609,10 @@ class _HyperTableState<T> extends State<HyperTable<T>>
   @override
   void didUpdateWidget(HyperTable<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.rows, widget.rows) ||
+        oldWidget.childrenLoader != widget.childrenLoader) {
+      _siblingOrder.clear();
+    }
     _highlightedRows.value = Set.unmodifiable(widget.highlightedKeys);
     _cellHeights.clear();
     _textHeights.clear();
@@ -704,9 +784,13 @@ class _HyperTableState<T> extends State<HyperTable<T>>
     }
     if (!_tree) return data;
     _depth.clear();
+    _treeParents.clear();
     final visible = <T>[], visiting = <Object>{};
-    void visit(List<T> siblings, int depth) {
-      final ordered = List<T>.of(siblings);
+    void visit(List<T> siblings, int depth, T? parent) {
+      final ordered = _orderedSiblings(
+        siblings,
+        parent == null ? null : widget.rowKey(parent),
+      );
       if (_sort != null && depth > 0) {
         final c = widget.columns.firstWhere((c) => c.id == _sort!.columnId);
         ordered.sort((a, b) {
@@ -743,16 +827,18 @@ class _HyperTableState<T> extends State<HyperTable<T>>
         }
         visible.add(row);
         _depth[key] = depth;
+        _treeParents[key] = parent;
         if (_expandedKeys.contains(key)) {
           visit(
             _children[key] ?? widget.childrenBuilder?.call(row) ?? [],
             depth + 1,
+            row,
           );
         }
       }
     }
 
-    visit(data, 0);
+    visit(data, 0, null);
     return visible;
   }
 
@@ -1158,8 +1244,8 @@ class _HyperTableState<T> extends State<HyperTable<T>>
         onPointerDown: (_) {
           unawaited(_captureDragRow(handleContext, row));
         },
-        child: Draggable<trina.TrinaRow>(
-          data: row,
+        child: Draggable<_HyperTableRowDrag>(
+          data: (owner: this, row: row),
           onDragStarted: () {
             _draggingRow = true;
             _hoverLiftRect.value = null;
@@ -1769,12 +1855,22 @@ class _HyperTableState<T> extends State<HyperTable<T>>
       },
     );
     final content = _canReorderRows
-        ? DragTarget<trina.TrinaRow>(
-            onWillAcceptWithDetails: (details) => details.data.key != row.key,
+        ? DragTarget<_HyperTableRowDrag>(
+            onWillAcceptWithDetails: (details) =>
+                identical(details.data.owner, this) &&
+                _canDropRow(details.data.row, row),
             onAcceptWithDetails: (details) {
+              if (!identical(details.data.owner, this) ||
+                  !_canDropRow(details.data.row, row)) {
+                return;
+              }
+              if (_tree) {
+                _reorderSiblings(details.data.row, row);
+                return;
+              }
               final index = manager.rows.indexOf(row);
               final source = manager.rows
-                  .where((r) => r.key == details.data.key)
+                  .where((r) => r.key == details.data.row.key)
                   .firstOrNull;
               if (index >= 0 && source != null) {
                 manager.moveRowsByIndex([source], index);
@@ -1930,6 +2026,7 @@ class _HyperTableState<T> extends State<HyperTable<T>>
       if (mounted) {
         setState(() {
           _childrenEpoch++;
+          _siblingOrder.clear();
           _children.clear();
           _childLoading.clear();
           _childErrors.clear();
@@ -1946,6 +2043,7 @@ class _HyperTableState<T> extends State<HyperTable<T>>
       if (pageChanged) widget.onPageChanged?.call(_page);
       _cursor = null;
       _childrenEpoch++;
+      _siblingOrder.clear();
       _children.clear();
       _childLoading.clear();
       _childErrors.clear();
@@ -2478,7 +2576,8 @@ class _HyperTableState<T> extends State<HyperTable<T>>
                                   onRowsMoved: (_) {
                                     if (_sort != null ||
                                         _paged ||
-                                        _remoteMode) {
+                                        _remoteMode ||
+                                        _tree) {
                                       return;
                                     }
                                     widget.onRowsReordered?.call(

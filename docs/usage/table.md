@@ -43,7 +43,7 @@ Expanded(
 | --- | --- |
 | 固定列 | 列的 `pin`、表头右键菜单、controller.pinColumn；start/end 随文字方向解析 |
 | 列拖动 | 长按表头后拖动，`reorderable` 可关闭；回调 `onColumnsReordered` |
-| 行拖动 | `reorderableRows` 和 `onRowsReordered`；限本地、未分页、未排序的平面数据 |
+| 行拖动 | `reorderableRows`；平面使用 `onRowsReordered`，树形使用 `onSiblingRowsReordered`；限本地、未分页、未排序数据 |
 | 多选 | `selectionMode`、`selectedKeys`、`onSelectionChanged`；复选框受控，全选只作用于当前可见行，跨页已选 key 保留 |
 | 隐藏列 | 表头右键菜单或 controller.setColumnVisible；隐藏后可从其他表头恢复，至少保留一列数据 |
 | 排序 | 点击表头或右键菜单；本地比较数值或文本，远程通过 query.sort 请求服务端 |
@@ -56,7 +56,7 @@ Expanded(
 | 同步树形 | childrenBuilder；treeColumnId 指定展开列，默认第一列 |
 | 异步子级 | childrenLoader、hasChildren；逐行加载、缓存、失败重试与请求过期保护 |
 
-行拖动、排序后的顺序和服务端全量顺序是不同职责。当前不会把已排序或某一页的显示顺序误写为全量数据顺序。树形行拖动暂不开放。
+行拖动、排序后的顺序和服务端全量顺序是不同职责。当前不会把已排序或某一页的显示顺序误写为全量数据顺序。
 
 ## 分页与无限加载
 
@@ -80,6 +80,29 @@ HyperTable<Node>(
 同步树使用 childrenBuilder。异步结果按 rowKey 缓存，收起不会丢弃已加载子级；controller.reload 清理子级缓存，已展开节点重新请求。收起与卸载后的请求不会强制展开节点；刷新前的子级响应不会覆盖刷新结果。
 
 expandedKeys 为 null 时由组件管理展开；传入集合时由调用方结合 onExpandedChanged 管理。树形排序只重排同级，子节点紧随父节点；远程根节点顺序以 loader 结果为准，子级在本地按当前 sort 比较。分页单位为根节点，展开子行不占用根节点页数。父子行独立选择，不隐式级联。
+
+树形拖动使用 `reorderableRows: true` 和 `onSiblingRowsReordered(parent, siblings)`：
+只接受同一父节点下的落点，根节点也视为同级；同层但不同父节点仍不能互相移动。
+父节点移动时保留完整子树，包括已展开和收起的后代，展开、勾选和高亮身份保持稳定。
+回调的 parent 为 null 表示根节点排序，siblings 是该层新的完整只读列表，不是展开后的
+平面行列表。调用方应更新根列表或对应父节点的 children，并自行保存业务顺序。
+异步加载的子级使用当前已加载缓存重排，不触发重新加载。
+
+```dart
+HyperTable<Item>(
+  reorderableRows: true,
+  childrenBuilder: (row) => row.children,
+  onSiblingRowsReordered: (parent, siblings) {
+    // parent == null：更新根列表；否则更新 parent 的 children。
+    saveSiblingOrder(parent, siblings);
+  },
+  // columns、rows、rowKey 等参数照常传入
+)
+```
+
+树形排序仅在本地、未分页且没有列排序时启用；列排序清除后恢复拖动。
+树形不会调用平面数据的 onRowsReordered，避免把子树扁平化。刷新或传入新的根数据时
+以调用方数据为准，因此回调中应保存新顺序。Demo 的“同步树形审核”展示同级拖动和数据更新。
 
 ## 主题和尺寸
 

@@ -191,7 +191,28 @@ HyperTableEditContext 提供行、稳定行标识、列标识、当前值、文�
 表格设置工作区已按表头、单元格、列布局、树形层级、编辑器、动效、行状态、浮起表面和表格表面重组。浮起圆角按设备保存，浮起颜色、阴影和动画时长按亮暗配置保存；历史 editingBackground 导入保留，但不再显示失效的编辑底色入口。编辑器外观通过统一输入框主题编辑。
 
 
-### 行高
+### 独立行高亮
+
+`highlightedKeys` 使用与 `rowKey` 相同的稳定身份标记业务行，不占用 `selectedKeys`，
+不会触发选择回调。背景覆盖选择框、拖动手柄及两侧固定列；高亮在斑马色之上，
+悬停和选中状态在高亮之上。通过全局/局部 Table 主题或实例 Style 的
+`highlightedBackground`、`highlightedForeground`、`highlightedBorder` 配置填充、
+默认文字/内置图标前景及行起始侧标记。标记只画在整行可见起始边，不在每个列段重复；
+支持 RTL，空标记可用 `BorderSide.none` 显式关闭。未覆盖填充时复用主题 primaryContainer。
+自定义单元格保持自身内容配色，背景无需再由每个 cellBuilder 重复包装。
+
+```dart
+HyperTable<Item>(
+  highlightedKeys: {playingId},
+  style: const HyperTableStyle(
+    highlightedBackground: Color(0xFFE6F7EF),
+    highlightedBorder: BorderSide(color: Color(0xFF00B42A), width: 3),
+  ),
+  // columns、rows、rowKey 等参数照常传入
+)
+```
+
+### 行高与表头
 
 横向与纵向滚动条均采用覆盖式绘制，不为滚动条额外预留内容宽高。横向滚动条绑定主体滚动控制器，绘制和拖动范围避开两侧固定列；内容纵向恰好放下时，即使需要横向滚动，也不会被滚动条挤出额外纵向滚动。表格内部列表不重复继承页面安全区留白。
 

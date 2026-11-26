@@ -36,7 +36,9 @@ final class HyperTableStyle {
     this.stripeBackground,
     this.hoverBackground,
     this.selectedBackground,
+    this.highlightedBackground,
     this.selectedForeground,
+    this.highlightedForeground,
     this.editingBackground,
     this.borderColor,
     this.focusColor,
@@ -48,6 +50,7 @@ final class HyperTableStyle {
     this.liftBackground,
     this.liftRadius,
     this.liftBorder,
+    this.highlightedBorder,
     this.duration,
     this.liftDuration,
     this.curve,
@@ -87,11 +90,17 @@ final class HyperTableStyle {
   final Color? hoverBackground;
   final Color? selectedBackground;
 
+  /// Independent highlighted row fill, below hover and selection overlays.
+  final Color? highlightedBackground;
+
   /// The selected row color for default cell text and built-in row icons.
   ///
   /// Null uses the shared contrast theme against the selected background.
   /// Custom cell and editor builders retain their own styles.
   final Color? selectedForeground;
+
+  /// Foreground override for built-in highlighted cell text and row icons.
+  final Color? highlightedForeground;
   final Color? editingBackground;
   final Color? borderColor;
   final Color? focusColor;
@@ -105,6 +114,10 @@ final class HyperTableStyle {
   final Color? liftBackground;
   final double? liftRadius;
   final BorderSide? liftBorder;
+
+  /// Optional marker at the visible row's leading edge, including control
+  /// columns. Null or BorderSide.none disables the marker.
+  final BorderSide? highlightedBorder;
   final Duration? duration;
 
   /// Duration of hover elevation and drag shadow transitions.
@@ -136,7 +149,9 @@ final class HyperTableStyle {
     Color? stripeBackground,
     Color? hoverBackground,
     Color? selectedBackground,
+    Color? highlightedBackground,
     Color? selectedForeground,
+    Color? highlightedForeground,
     Color? editingBackground,
     Color? borderColor,
     Color? focusColor,
@@ -148,6 +163,7 @@ final class HyperTableStyle {
     Color? liftBackground,
     double? liftRadius,
     BorderSide? liftBorder,
+    BorderSide? highlightedBorder,
     Duration? duration,
     Duration? liftDuration,
     Curve? curve,
@@ -178,7 +194,9 @@ final class HyperTableStyle {
     stripeBackground: stripeBackground ?? this.stripeBackground,
     hoverBackground: hoverBackground ?? this.hoverBackground,
     selectedBackground: selectedBackground ?? this.selectedBackground,
+    highlightedBackground: highlightedBackground ?? this.highlightedBackground,
     selectedForeground: selectedForeground ?? this.selectedForeground,
+    highlightedForeground: highlightedForeground ?? this.highlightedForeground,
     editingBackground: editingBackground ?? this.editingBackground,
     borderColor: borderColor ?? this.borderColor,
     focusColor: focusColor ?? this.focusColor,
@@ -190,6 +208,7 @@ final class HyperTableStyle {
     liftBackground: liftBackground ?? this.liftBackground,
     liftRadius: liftRadius ?? this.liftRadius,
     liftBorder: liftBorder ?? this.liftBorder,
+    highlightedBorder: highlightedBorder ?? this.highlightedBorder,
     duration: duration ?? this.duration,
     liftDuration: liftDuration ?? this.liftDuration,
     curve: curve ?? this.curve,
@@ -226,7 +245,11 @@ final class HyperTableStyle {
           stripeBackground: other.stripeBackground ?? stripeBackground,
           hoverBackground: other.hoverBackground ?? hoverBackground,
           selectedBackground: other.selectedBackground ?? selectedBackground,
+          highlightedBackground:
+              other.highlightedBackground ?? highlightedBackground,
           selectedForeground: other.selectedForeground ?? selectedForeground,
+          highlightedForeground:
+              other.highlightedForeground ?? highlightedForeground,
           editingBackground: other.editingBackground ?? editingBackground,
           borderColor: other.borderColor ?? borderColor,
           focusColor: other.focusColor ?? focusColor,
@@ -238,6 +261,7 @@ final class HyperTableStyle {
           liftBackground: other.liftBackground ?? liftBackground,
           liftRadius: other.liftRadius ?? liftRadius,
           liftBorder: other.liftBorder ?? liftBorder,
+          highlightedBorder: other.highlightedBorder ?? highlightedBorder,
           duration: other.duration ?? duration,
           liftDuration: other.liftDuration ?? liftDuration,
           curve: other.curve ?? curve,
@@ -315,6 +339,24 @@ final class HyperTableStyle {
             b.selectedForeground,
             t,
           ),
+          highlightedBackground: Color.lerp(
+            a.highlightedBackground,
+            b.highlightedBackground,
+            t,
+          ),
+          highlightedForeground: Color.lerp(
+            a.highlightedForeground,
+            b.highlightedForeground,
+            t,
+          ),
+          highlightedBorder:
+              a.highlightedBorder == null && b.highlightedBorder == null
+              ? null
+              : BorderSide.lerp(
+                  a.highlightedBorder ?? BorderSide.none,
+                  b.highlightedBorder ?? BorderSide.none,
+                  t,
+                ),
           editingBackground: Color.lerp(
             a.editingBackground,
             b.editingBackground,
@@ -393,7 +435,9 @@ final class HyperTableStyle {
       stripeBackground == other.stripeBackground &&
       hoverBackground == other.hoverBackground &&
       selectedBackground == other.selectedBackground &&
+      highlightedBackground == other.highlightedBackground &&
       selectedForeground == other.selectedForeground &&
+      highlightedForeground == other.highlightedForeground &&
       editingBackground == other.editingBackground &&
       borderColor == other.borderColor &&
       focusColor == other.focusColor &&
@@ -405,6 +449,7 @@ final class HyperTableStyle {
       liftBackground == other.liftBackground &&
       liftRadius == other.liftRadius &&
       liftBorder == other.liftBorder &&
+      highlightedBorder == other.highlightedBorder &&
       duration == other.duration &&
       liftDuration == other.liftDuration &&
       curve == other.curve;
@@ -435,7 +480,9 @@ final class HyperTableStyle {
     stripeBackground,
     hoverBackground,
     selectedBackground,
+    highlightedBackground,
     selectedForeground,
+    highlightedForeground,
     editingBackground,
     borderColor,
     focusColor,
@@ -447,6 +494,7 @@ final class HyperTableStyle {
     liftBackground,
     liftRadius,
     liftBorder,
+    highlightedBorder,
     duration,
     liftDuration,
     curve,

@@ -59,6 +59,7 @@ class HyperTable<T> extends StatefulWidget {
     this.controller,
     this.selectionMode = HyperTableSelectionMode.none,
     this.selectedKeys = const {},
+    this.highlightedKeys = const {},
     this.onSelectionChanged,
     this.reorderableRows = false,
     this.onRowsReordered,
@@ -130,6 +131,10 @@ class HyperTable<T> extends StatefulWidget {
   final HyperTableController? controller;
   final HyperTableSelectionMode selectionMode;
   final Set<Object> selectedKeys;
+
+  /// Independent, controlled row highlights (for example, the playing item).
+  /// Highlighting does not select a row or change its interactions.
+  final Set<Object> highlightedKeys;
   final ValueChanged<Set<Object>>? onSelectionChanged;
   final ValueChanged<List<T>>? onRowsReordered;
   final ValueChanged<List<String>>? onColumnsReordered;
@@ -176,6 +181,7 @@ class _HyperTableState<T> extends State<HyperTable<T>>
   List<T> _remote = [];
   final ValueNotifier<Object?> _hoveredRow = ValueNotifier(null);
   final _rowForegrounds = <Object, _TableRowForeground>{};
+  final _highlightedRows = ValueNotifier<Set<Object>>(const {});
   final _hoveredHeader = ValueNotifier<String?>(null);
   final Map<String, double> _knownWidths = {};
   final Map<Object, Map<String, double>> _cellHeights = {};
@@ -527,6 +533,7 @@ class _HyperTableState<T> extends State<HyperTable<T>>
   @override
   void didUpdateWidget(HyperTable<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _highlightedRows.value = Set.unmodifiable(widget.highlightedKeys);
     _cellHeights.clear();
     _textHeights.clear();
     if (oldWidget.controller != widget.controller) {
@@ -612,6 +619,7 @@ class _HyperTableState<T> extends State<HyperTable<T>>
         t.toMaterialThemeData().hoverColor,
       ),
       selectedBackground: t.colors.primaryContainer,
+      highlightedBackground: t.colors.primaryContainer,
       editingBackground: t.colors.surface,
       borderColor: t.colors.outline,
       focusColor: t.colors.primary,
@@ -808,13 +816,17 @@ class _HyperTableState<T> extends State<HyperTable<T>>
   Color _rowForeground(Object key) {
     final s = _resolved!;
     final normal = s.textStyle!.color!;
-    if (!widget.selectedKeys.contains(key)) return normal;
-    if (s.selectedForeground != null) return s.selectedForeground!;
+    final selected = widget.selectedKeys.contains(key);
+    if (!selected && !widget.highlightedKeys.contains(key)) return normal;
+    final explicit = selected ? s.selectedForeground : s.highlightedForeground;
+    if (explicit != null) return explicit;
     final theme = HyperTheme.of(context);
     return tableSelectedForeground(
       theme.colors,
       HyperContrastTheme.of(context),
-      background: _hoverLift && _hoveredRow.value == key
+      background: !selected
+          ? s.highlightedBackground!
+          : _hoverLift && _hoveredRow.value == key
           ? s.liftBackground ?? s.selectedBackground!
           : s.selectedBackground!,
       canvasColor: s.background!,
@@ -1640,11 +1652,27 @@ class _HyperTableState<T> extends State<HyperTable<T>>
             stateManager: child.stateManager,
           )
         : child;
-    final surface = ValueListenableBuilder<Object?>(
+    final surface = ListenableBuilder(
       key: ValueKey(key),
-      valueListenable: _hoveredRow,
-      builder: (context, hovered, _) {
+      listenable: Listenable.merge([_hoveredRow, _highlightedRows]),
+      builder: (context, _) {
+        final hovered = _hoveredRow.value;
         final s = _resolved!, index = manager.rows.indexOf(row);
+        final highlighted = widget.highlightedKeys.contains(key);
+        final marker = highlighted ? s.highlightedBorder : null;
+        final stack =
+            _rowsStackKey.currentContext?.findRenderObject() as RenderBox?;
+        final segment = context.findRenderObject() as RenderBox?;
+        final leading = stack != null && segment != null && segment.hasSize
+            ? stack.globalToLocal(segment.localToGlobal(Offset.zero)).dx
+            : null;
+        final markerAtStart =
+            marker != null &&
+            marker.width > 0 &&
+            leading != null &&
+            (Directionality.of(context) == TextDirection.ltr
+                ? leading <= _rowLeadingInset(stack!.size.width) + .5
+                : leading + segment!.size.width >= stack!.size.width - .5);
         // Each separator belongs to the preceding row. Hide both edges of
         // the lifted row, including the separator painted by its neighbour.
         final hideSeparator =
@@ -1681,40 +1709,59 @@ class _HyperTableState<T> extends State<HyperTable<T>>
               child: AnimatedContainer(
                 duration: MediaQuery.of(context).disableAnimations
                     ? Duration.zero
-                    : (_hoverLift ? s.liftDuration! : s.duration!),
+                    : s.duration!,
                 curve: s.curve!,
-                foregroundDecoration: HyperBoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: hideSeparator
-                          ? s.borderColor!.withValues(alpha: 0)
-                          : s.borderColor!,
-                      width: s.borderWidth!,
+                color: highlighted
+                    ? s.highlightedBackground
+                    : Colors.transparent,
+                child: AnimatedContainer(
+                  duration: MediaQuery.of(context).disableAnimations
+                      ? Duration.zero
+                      : (_hoverLift ? s.liftDuration! : s.duration!),
+                  curve: s.curve!,
+                  foregroundDecoration: HyperBoxDecoration(
+                    border: Border(
+                      left:
+                          Directionality.of(context) == TextDirection.ltr &&
+                              markerAtStart
+                          ? marker
+                          : BorderSide.none,
+                      right:
+                          Directionality.of(context) == TextDirection.rtl &&
+                              markerAtStart
+                          ? marker
+                          : BorderSide.none,
+                      bottom: BorderSide(
+                        color: hideSeparator
+                            ? s.borderColor!.withValues(alpha: 0)
+                            : s.borderColor!,
+                        width: s.borderWidth!,
+                      ),
                     ),
                   ),
+                  // A missing decoration fades the state color's alpha without
+                  // interpolating its RGB channels from transparent black.
+                  decoration: widget.selectedKeys.contains(key)
+                      ? BoxDecoration(
+                          color: _hoverLift && hovered == key
+                              ? s.liftBackground ?? s.selectedBackground
+                              : s.selectedBackground,
+                          borderRadius: _hoverLift && hovered == key
+                              ? _liftSegmentRadius(context)
+                              : null,
+                        )
+                      : hovered == key
+                      ? BoxDecoration(
+                          color: _hoverLift
+                              ? s.liftBackground
+                              : s.hoverBackground,
+                          borderRadius: _hoverLift
+                              ? _liftSegmentRadius(context)
+                              : null,
+                        )
+                      : null,
+                  child: rowChild,
                 ),
-                // A missing decoration fades the state color's alpha without
-                // interpolating its RGB channels from transparent black.
-                decoration: widget.selectedKeys.contains(key)
-                    ? BoxDecoration(
-                        color: _hoverLift && hovered == key
-                            ? s.liftBackground ?? s.selectedBackground
-                            : s.selectedBackground,
-                        borderRadius: _hoverLift && hovered == key
-                            ? _liftSegmentRadius(context)
-                            : null,
-                      )
-                    : hovered == key
-                    ? BoxDecoration(
-                        color: _hoverLift
-                            ? s.liftBackground
-                            : s.hoverBackground,
-                        borderRadius: _hoverLift
-                            ? _liftSegmentRadius(context)
-                            : null,
-                      )
-                    : null,
-                child: rowChild,
               ),
             ),
           ),
@@ -2209,6 +2256,7 @@ class _HyperTableState<T> extends State<HyperTable<T>>
     _hoverLiftRect.dispose();
     _hoveredHeader.dispose();
     _hoveredRow.dispose();
+    _highlightedRows.dispose();
     for (final foreground in _rowForegrounds.values) {
       foreground.dispose();
     }

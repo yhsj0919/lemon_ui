@@ -129,6 +129,7 @@ class _HyperTablePageState extends State<HyperTableDemoPage> {
     (i) => _Record(i + 1, '项目 ${i + 1}', i.isEven ? '设计' : '研发', (i + 1) * 10),
   );
   Set<Object> _selected = {};
+  Set<Object> _highlighted = {};
   HyperTableDataMode _mode = HyperTableDataMode.local;
   bool? _striped, _hoverLift;
   bool _solidSelection = false;
@@ -393,6 +394,13 @@ class _HyperTablePageState extends State<HyperTableDemoPage> {
         ),
         SizedBox(height: s.compactSectionSpacing),
         const HyperText('状态预览独立于数据模式；加载中保持等待，切换状态结束等待；加载失败可点击表格的重试入口恢复。'),
+        HyperButton.tonal(
+          onPressed: () => setState(
+            () =>
+                _highlighted = _highlighted.isEmpty ? {_records.first.id} : {},
+          ),
+          label: Text(_highlighted.isEmpty ? '高亮首行（独立于选择）' : '取消行高亮'),
+        ),
         HyperText('已选择 ${_selected.length} 条（切页保留）；$_message'),
         const HyperText('行拖动仅用于本地、未分页且未排序的数据。表头右键菜单可固定、取消固定、隐藏及恢复列；拖动列边界调整宽度。'),
         SizedBox(height: s.compactSectionSpacing),
@@ -441,6 +449,7 @@ class _HyperTablePageState extends State<HyperTableDemoPage> {
                 _paginate,
             selectionMode: HyperTableSelectionMode.multiple,
             selectedKeys: _selected,
+            highlightedKeys: _highlighted,
             onSelectionChanged: (keys) => setState(() => _selected = keys),
             striped: _striped,
             hoverLift: _hoverLift,

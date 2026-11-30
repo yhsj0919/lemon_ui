@@ -1,3 +1,4 @@
+import 'components/hyper_banner_badge_size.dart';
 import 'components/hyper_lift_size.dart';
 import 'components/hyper_image_editor_size.dart';
 import 'components/hyper_image_preview_size.dart';
@@ -87,6 +88,7 @@ final class HyperSizeScheme {
   static const double radius4xl = 48;
 
   const HyperSizeScheme({
+    HyperBannerBadgeSize? bannerBadge,
     HyperLiftSize? motionLift,
     HyperImagePreviewSize? imagePreview,
     HyperImageEditorSize? imageEditor,
@@ -166,7 +168,9 @@ final class HyperSizeScheme {
     required this.progress,
     // Preserve the public named parameter while deriving legacy defaults lazily.
     // ignore: prefer_initializing_formals
-  }) : _motionLift = motionLift,
+  }) : _bannerBadge = bannerBadge,
+       // ignore: prefer_initializing_formals
+       _motionLift = motionLift,
        // ignore: prefer_initializing_formals
        _imagePreview = imagePreview,
        // ignore: prefer_initializing_formals
@@ -1997,6 +2001,15 @@ final class HyperSizeScheme {
   final HyperButtonSize button;
   final HyperBadgeSize badge;
   final HyperTagSize tag;
+  final HyperBannerBadgeSize? _bannerBadge;
+  HyperBannerBadgeSize get bannerBadge =>
+      _bannerBadge ??
+      HyperBannerBadgeSize(
+        bandWidth: badge.contentHeight,
+        padding: badge.horizontalPadding,
+        textSize: badge.textSize,
+      );
+
   final HyperLiftSize? _motionLift;
 
   /// Initial offsets follow the user's legacy lift request on all devices.
@@ -2115,6 +2128,7 @@ final class HyperSizeScheme {
     HyperButtonSize? button,
     HyperBadgeSize? badge,
     HyperTagSize? tag,
+    HyperBannerBadgeSize? bannerBadge,
     HyperLiftSize? motionLift,
     HyperImagePreviewSize? imagePreview,
     HyperImageEditorSize? imageEditor,
@@ -2195,6 +2209,7 @@ final class HyperSizeScheme {
     button: button ?? this.button,
     badge: badge ?? this.badge,
     tag: tag ?? this.tag,
+    bannerBadge: bannerBadge ?? _bannerBadge,
     motionLift: motionLift ?? _motionLift,
     imagePreview: imagePreview ?? _imagePreview,
     imageEditor: imageEditor ?? _imageEditor,
@@ -2336,6 +2351,7 @@ final class HyperSizeScheme {
       button: HyperButtonSize.lerp(a.button, b.button, t),
       badge: HyperBadgeSize.lerp(a.badge, b.badge, t),
       tag: HyperTagSize.lerp(a.tag, b.tag, t),
+      bannerBadge: HyperBannerBadgeSize.lerp(a.bannerBadge, b.bannerBadge, t),
       motionLift: HyperLiftSize.lerp(a.motionLift, b.motionLift, t),
       imagePreview: HyperImagePreviewSize.lerp(
         a.imagePreview,
@@ -2419,6 +2435,7 @@ final class HyperSizeScheme {
           other.button == button &&
           other.badge == badge &&
           other.tag == tag &&
+          other.bannerBadge == bannerBadge &&
           other.motionLift == motionLift &&
           other.imagePreview == imagePreview &&
           other.imageEditor == imageEditor &&
@@ -2499,6 +2516,7 @@ final class HyperSizeScheme {
     button,
     badge,
     tag,
+    bannerBadge,
     motionLift,
     imagePreview,
     imageEditor,

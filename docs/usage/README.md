@@ -8,6 +8,7 @@
 - [快速开始、受控状态与主题配置](getting-started.md)
 - [Demo 四端模拟与 UI 审核台账](../device-preview-and-review.md)
 - [基础内容：文字、图标、头像、徽标、Tag、分隔线](content.md)
+- [角落横幅 HyperBannerBadge（未确认）](banner-badge.md)
 - [布局容器：页面、顶栏、卡片、抽屉、控件组](layout.md)
 - [操作与选择：按钮、Chip、分段按钮、开关、单选、复选、滑块](selection.md)
 - [文本输入：单行、多行、密码和尾部错误提示](input.md)

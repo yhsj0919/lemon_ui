@@ -32,6 +32,10 @@ export 'src/components/message/hyper_snackbar_theme.dart';
 export 'src/components/message/hyper_snackbar_host.dart';
 export 'src/components/message/hyper_snackbar_controller.dart';
 export 'src/components/message/hyper_message_style.dart';
+export 'src/components/badge/hyper_banner_badge.dart';
+export 'src/components/badge/hyper_banner_badge_style.dart';
+export 'src/components/badge/hyper_banner_badge_theme.dart';
+export 'src/theme/size/components/hyper_banner_badge_size.dart';
 export 'src/components/message/hyper_messages.dart';
 export 'src/theme/size/components/hyper_message_size.dart';
 

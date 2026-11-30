@@ -1,7 +1,53 @@
 import 'package:flutter/widgets.dart';
+
+import 'dart:math' as math;
+
 import 'package:lemon_ui/lemon_ui.dart';
 
 import 'editor_chart_fields.dart';
+
+/// Ribbon preview bounds from its diagonal text rectangle and corner triangle.
+/// Uses the same geometry as HyperBannerBadge; these are editing constraints,
+/// not visual defaults. The preview label is two characters, "状态".
+({double bandWidth, double padding, double textSize}) editorBannerBadgeLimits(
+  Size surface,
+  TextStyle style,
+  double bandWidth,
+  double padding,
+) {
+  Size measure(double fontSize) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: '状态',
+        style: style.copyWith(fontSize: fontSize),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: surface.shortestSide / math.sqrt2);
+    final result = painter.size;
+    painter.dispose();
+    return result;
+  }
+
+  final text = measure(style.fontSize!);
+  final budget = surface.shortestSide * math.sqrt2;
+  final maxBand = (budget - text.width - text.height - 2 * padding)
+      .floorToDouble();
+  final maxPadding = math
+      .min(
+        (budget - text.width - text.height - bandWidth) / 2,
+        (budget - text.width - 2 * text.height) / 4,
+      )
+      .floorToDouble();
+  var maxFont = 0.0;
+  for (var font = 1; font <= budget.floor(); font++) {
+    final size = measure(font.toDouble());
+    final band = math.max(bandWidth, size.height + padding * 2);
+    if (size.width + size.height + band + padding * 2 <= budget) {
+      maxFont = font.toDouble();
+    }
+  }
+  return (bandWidth: maxBand, padding: maxPadding, textSize: maxFont);
+}
 
 /// Editor bounds for surfaces whose dimensions are supplied by a parent layout.
 /// Includes Popover surfaces: content and overlay constraints determine their

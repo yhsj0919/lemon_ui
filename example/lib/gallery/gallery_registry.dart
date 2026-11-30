@@ -1,6 +1,7 @@
 import '../pages/pending/hyper_motion_lift_page.dart';
 import '../pages/pending/hyper_image_gradient_page.dart';
 import '../pages/pending/hyper_global_message_page.dart';
+import '../pages/pending/hyper_banner_badge_page.dart';
 import '../pages/content/hyper_image_tools_pages.dart';
 import '../pages/content/hyper_image_page.dart';
 import '../pages/interaction/hyper_popover_page.dart';
@@ -95,6 +96,14 @@ final List<GallerySection> gallerySections = [
   GallerySection(
     title: '未确认',
     items: [
+      GalleryItem(
+        id: 'hyper-banner-badge',
+        title: '角落横幅',
+        description: '圆角内侧斜切缎带，支持四角、文字与主题覆盖。',
+        icon: Icons.label_important_outline,
+        hasStyleOverrides: true,
+        builder: (_) => const HyperBannerBadgePage(),
+      ),
       GalleryItem(
         id: 'hyper-global-message',
         title: '全局消息',

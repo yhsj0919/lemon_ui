@@ -1,3 +1,4 @@
+import '../../components/badge/hyper_banner_badge_theme.dart';
 import '../../components/image/hyper_image_editor_theme.dart';
 import '../../components/image/hyper_image_preview_theme.dart';
 import '../../components/image/hyper_image_theme.dart';
@@ -170,6 +171,7 @@ final class HyperThemeData extends ThemeExtension<HyperThemeData> {
     this.cardTheme = const HyperCardThemeData(),
     this.titledCardTheme = const HyperTitledCardThemeData(),
     this.buttonTheme = const HyperButtonThemeData(),
+    this.bannerBadgeTheme = const HyperBannerBadgeThemeData(),
     this.badgeTheme = const HyperBadgeThemeData(),
     this.tagTheme = const HyperTagThemeData(),
     this.avatarTheme = const HyperAvatarThemeData(),
@@ -472,6 +474,7 @@ final class HyperThemeData extends ThemeExtension<HyperThemeData> {
   final HyperButtonThemeData buttonTheme;
 
   /// 全局徽标主题。
+  final HyperBannerBadgeThemeData bannerBadgeTheme;
   final HyperBadgeThemeData badgeTheme;
   final HyperTagThemeData tagTheme;
   final HyperAvatarThemeData avatarTheme;
@@ -633,6 +636,7 @@ final class HyperThemeData extends ThemeExtension<HyperThemeData> {
     HyperCardThemeData? cardTheme,
     HyperTitledCardThemeData? titledCardTheme,
     HyperButtonThemeData? buttonTheme,
+    HyperBannerBadgeThemeData? bannerBadgeTheme,
     HyperBadgeThemeData? badgeTheme,
     HyperTagThemeData? tagTheme,
     HyperAvatarThemeData? avatarTheme,
@@ -728,6 +732,7 @@ final class HyperThemeData extends ThemeExtension<HyperThemeData> {
       cardTheme: cardTheme ?? this.cardTheme,
       titledCardTheme: titledCardTheme ?? this.titledCardTheme,
       buttonTheme: buttonTheme ?? this.buttonTheme,
+      bannerBadgeTheme: bannerBadgeTheme ?? this.bannerBadgeTheme,
       badgeTheme: badgeTheme ?? this.badgeTheme,
       tagTheme: tagTheme ?? this.tagTheme,
       avatarTheme: avatarTheme ?? this.avatarTheme,
@@ -928,6 +933,11 @@ final class HyperThemeData extends ThemeExtension<HyperThemeData> {
         t,
       ),
       buttonTheme: HyperButtonThemeData.lerp(buttonTheme, other.buttonTheme, t),
+      bannerBadgeTheme: HyperBannerBadgeThemeData.lerp(
+        bannerBadgeTheme,
+        other.bannerBadgeTheme,
+        t,
+      ),
       badgeTheme: HyperBadgeThemeData.lerp(badgeTheme, other.badgeTheme, t),
       tagTheme: HyperTagThemeData.lerp(tagTheme, other.tagTheme, t),
       avatarTheme: HyperAvatarThemeData.lerp(avatarTheme, other.avatarTheme, t),
@@ -1092,6 +1102,7 @@ final class HyperThemeData extends ThemeExtension<HyperThemeData> {
           other.cardTheme == cardTheme &&
           other.titledCardTheme == titledCardTheme &&
           other.buttonTheme == buttonTheme &&
+          other.bannerBadgeTheme == bannerBadgeTheme &&
           other.badgeTheme == badgeTheme &&
           other.skeletonTheme == skeletonTheme &&
           other.pageIndicatorTheme == pageIndicatorTheme &&
@@ -1172,6 +1183,7 @@ final class HyperThemeData extends ThemeExtension<HyperThemeData> {
     cardTheme,
     titledCardTheme,
     buttonTheme,
+    bannerBadgeTheme,
     badgeTheme,
     skeletonTheme,
     pageIndicatorTheme,

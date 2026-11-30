@@ -959,6 +959,7 @@ class EditorReviewCollection {
   EditorReviewFields imageElevatedCompleted = EditorReviewFields();
   EditorReviewFields imageElevatedFailed = EditorReviewFields();
   EditorReviewFields popover = EditorReviewFields();
+  EditorReviewFields bannerBadge = EditorReviewFields();
   EditorReviewFields tooltip = EditorReviewFields();
   EditorReviewFields appBar = EditorReviewFields();
   EditorReviewFields drawer = EditorReviewFields();
@@ -1073,6 +1074,7 @@ class EditorReviewCollection {
     'imageElevatedCompleted' => imageElevatedCompleted,
     'imageElevatedFailed' => imageElevatedFailed,
     'popover' => popover,
+    'bannerBadge' => bannerBadge,
     'tooltip' => tooltip,
     'paginationDefault' => paginationDefault,
     'paginationSelected' => paginationSelected,
@@ -1236,6 +1238,8 @@ class EditorReviewCollection {
         imageElevatedFailed = EditorReviewFields();
       case 'popover':
         popover = EditorReviewFields();
+      case 'bannerBadge':
+        bannerBadge = EditorReviewFields();
       case 'tooltip':
         tooltip = EditorReviewFields();
       case 'paginationDefault':
@@ -1399,6 +1403,7 @@ class EditorReviewCollection {
     if (imageElevatedFailed.toJson().isNotEmpty)
       'imageElevatedFailed': imageElevatedFailed.toJson(),
     if (popover.toJson().isNotEmpty) 'popover': popover.toJson(),
+    if (bannerBadge.toJson().isNotEmpty) 'bannerBadge': bannerBadge.toJson(),
     if (tooltip.toJson().isNotEmpty) 'tooltip': tooltip.toJson(),
     if (appBar.toJson().isNotEmpty) 'appBar': appBar.toJson(),
     if (drawer.toJson().isNotEmpty) 'drawer': drawer.toJson(),
@@ -1519,6 +1524,7 @@ class EditorReviewCollection {
       'imageElevatedCompleted',
       'imageElevatedFailed',
       'popover',
+      'bannerBadge',
       'tooltip',
       'appBar',
       'drawer',
@@ -1711,6 +1717,9 @@ class EditorReviewCollection {
       ..popover = EditorReviewFields.fromJson(
         (j['popover'] as Map<String, dynamic>?) ?? {},
       )
+      ..bannerBadge = EditorReviewFields.fromJson(
+        (j['bannerBadge'] as Map<String, dynamic>?) ?? {},
+      )
       ..tooltip = EditorReviewFields.fromJson(
         (j['tooltip'] as Map<String, dynamic>?) ?? {},
       )
@@ -1896,6 +1905,11 @@ HyperThemeData applyEditorReviews(
     final s = theme.sizes.resolve(type);
     final d = document.device(type).reviews;
     return s.copyWith(
+      bannerBadge: s.bannerBadge.copyWith(
+        bandWidth: d.bannerBadge.height,
+        padding: d.bannerBadge.paddingLeft,
+        textSize: d.bannerBadge.textStyleSize,
+      ),
       motionLift: s.motionLift.copyWith(
         hoverOffset: Offset(
           d.motionLiftHover.translationX ?? s.motionLift.hoverOffset.dx,
@@ -3227,6 +3241,32 @@ HyperThemeData applyEditorReviews(
                 ?.map((s) => s.resolve(colors))
                 .toList(),
           ),
+        ),
+      ),
+    ),
+    bannerBadgeTheme: theme.bannerBadgeTheme.merge(
+      HyperBannerBadgeThemeData(
+        style: HyperBannerBadgeStyle(
+          backgroundColor: mode.reviews.bannerBadge.background?.resolve(colors),
+          foregroundColor: mode.reviews.bannerBadge.textStyleColor?.resolve(
+            colors,
+          ),
+          textStyle: mode.reviews.bannerBadge.textStyleWeight == null
+              ? null
+              : TextStyle(
+                  fontWeight:
+                      FontWeight.values[(mode
+                                      .reviews
+                                      .bannerBadge
+                                      .textStyleWeight! /
+                                  100)
+                              .round()
+                              .clamp(1, 9) -
+                          1],
+                ),
+          borderRadius: d.bannerBadge.surfaceRadius == null
+              ? null
+              : BorderRadius.circular(d.bannerBadge.surfaceRadius!),
         ),
       ),
     ),

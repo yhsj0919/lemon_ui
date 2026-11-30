@@ -4,6 +4,7 @@ extension _ExtendedWorkspace on _ThemeEditorState {
   bool get _isExtendedPage => const {
     'hyper-rating',
     'hyper-global-message',
+    'hyper-banner-badge',
     'hyper-transfer',
     'hyper-resizable',
     'hyper-movable-dialog',
@@ -53,7 +54,131 @@ extension _ExtendedWorkspace on _ThemeEditorState {
         );
     final spacingLimit = editorExtendedSpacingLimit(s);
     final widgets = <Widget>[const HyperText('尺寸按当前设备保存，颜色按当前亮暗外观保存。')];
-    if (_page == 'hyper-global-message') {
+    if (_page == 'hyper-banner-badge') {
+      final visual = _mode.reviews.bannerBadge;
+      final metrics = _spec.reviews.bannerBadge;
+      final native = theme.bannerBadgeTheme.style;
+      final surface = Size(
+        (viewport.width - 2 * s.pageHorizontalPadding).clamp(0, 220),
+        144,
+      );
+      final band = metrics.height ?? s.bannerBadge.bandWidth;
+      final padding = metrics.paddingLeft ?? s.bannerBadge.padding;
+      final text = (native.textStyle ?? const TextStyle()).copyWith(
+        fontSize: metrics.textStyleSize ?? s.bannerBadge.textSize,
+      );
+      final limits = editorBannerBadgeLimits(surface, text, band, padding);
+      void constrain() {
+        final next = editorBannerBadgeLimits(
+          surface,
+          text.copyWith(
+            fontSize: metrics.textStyleSize ?? s.bannerBadge.textSize,
+          ),
+          metrics.height ?? s.bannerBadge.bandWidth,
+          metrics.paddingLeft ?? s.bannerBadge.padding,
+        );
+        if (metrics.height != null && next.bandWidth >= 1) {
+          metrics.height = metrics.height!.roundToDouble().clamp(
+            1,
+            next.bandWidth,
+          );
+        }
+        if (metrics.paddingLeft != null && next.padding >= 0) {
+          metrics.paddingLeft = metrics.paddingLeft!.roundToDouble().clamp(
+            0,
+            next.padding,
+          );
+        }
+        if (metrics.textStyleSize != null && next.textSize >= 1) {
+          metrics.textStyleSize = metrics.textStyleSize!.roundToDouble().clamp(
+            1,
+            next.textSize,
+          );
+        }
+      }
+
+      widgets.addAll([
+        _heading('文字'),
+        n(
+          '横幅字号',
+          metrics.textStyleSize,
+          s.bannerBadge.textSize,
+          1,
+          limits.textSize,
+          (value) {
+            metrics.textStyleSize = value;
+            constrain();
+          },
+        ),
+        _select(
+          '横幅字重',
+          visual.textStyleWeight?.round().toString() ?? 'inherit',
+          const {
+            'inherit': '继承',
+            '400': '常规',
+            '500': '中等',
+            '600': '半粗',
+            '700': '粗体',
+          },
+          (value) => _change(
+            () => visual.textStyleWeight = value == 'inherit'
+                ? null
+                : double.parse(value),
+          ),
+        ),
+        _color(
+          '横幅文字颜色',
+          visual.textStyleColor,
+          (value) => visual.textStyleColor = value,
+          inheritedColor: native.foregroundColor ?? Colors.white,
+        ),
+        _heading('缎带布局'),
+        n(
+          '缎带最小宽度',
+          metrics.height,
+          s.bannerBadge.bandWidth,
+          1,
+          limits.bandWidth,
+          (value) {
+            metrics.height = value;
+            constrain();
+          },
+        ),
+        n(
+          '缎带文字留白',
+          metrics.paddingLeft,
+          s.bannerBadge.padding,
+          0,
+          limits.padding,
+          (value) {
+            metrics.paddingLeft = value;
+            constrain();
+          },
+        ),
+        _heading('表面与裁切'),
+        _color(
+          '缎带底色',
+          visual.background,
+          (value) => visual.background = value,
+          inheritedColor: native.backgroundColor ?? theme.colors.primary,
+        ),
+        n(
+          '横幅裁切圆角',
+          metrics.surfaceRadius,
+          s.card.radius,
+          0,
+          editorRadiusLimit(surface.shortestSide),
+          (value) => metrics.surfaceRadius = value,
+        ),
+        HyperButton.text(
+          label: const Text('恢复角落横幅继承'),
+          onPressed: () => _change(() {
+            _mode.reviews.reset('bannerBadge');
+            _spec.reviews.reset('bannerBadge');
+          }),
+        ),
+      ]);
+    } else if (_page == 'hyper-global-message') {
       widgets.addAll([
         _heading('消息呈现'),
         const HyperText('呈现类型在预览中切换；队列、位置与时长由宿主或调用方管理。'),

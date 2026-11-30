@@ -104,7 +104,7 @@ Example 的菜单按「主要使用场景 → 功能分类 → 组件」组织�
 - [ ] `HyperHighlight`：高光和状态覆盖层。
 - [x] `HyperBadge`：点、数量、短文本和自定义内容徽标。
 - [x] `HyperBadgeAnchor`：九宫格位置与偏移定位，接受任意 Widget 作为徽标，不持有徽标视觉主题。
-- [ ] `HyperBannerBadge`：角落横幅标记。
+- [x] `HyperBannerBadge`：角落斜切横幅，继承卡片圆角，四角、主题及设备尺寸配置（未确认）。
 
 ## 三、布局与响应式
 

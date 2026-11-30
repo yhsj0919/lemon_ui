@@ -1,3 +1,11 @@
+## 角落横幅（2026-11-30，未确认）
+
+HyperBannerBadge 提供斜切三角横幅，公开 label、color、position、child 及显式 Style。
+新增 bannerBadgeTheme 与 sizes.bannerBadge；四端默认从同端徽标语义推导，不在组件中
+选择设备常量。局部主题逐字段合并，圆角默认读取直接 HyperCard 的实例与局部主题，
+只裁切横幅、不裁切子卡片阴影。文字按真实 TextScaler 测量后扩展，状态过渡复用 Motion。
+Demo 与主题编辑器登记“未确认”，不推定样式确认；来源与截图限制见 [角落横幅](usage/banner-badge.md)。
+
 ## 全局消息宿主（2026-11-19，未确认）
 
 `HyperMessages` 提供无 BuildContext 的按窗口调用入口，`HyperMessageHost` 可放在

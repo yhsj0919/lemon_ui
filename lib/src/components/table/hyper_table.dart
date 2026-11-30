@@ -64,6 +64,8 @@ class HyperTable<T> extends StatefulWidget {
     this.selectionMode = HyperTableSelectionMode.none,
     this.selectedKeys = const {},
     this.highlightedKeys = const {},
+    this.rowBackground,
+    this.rowProgress,
     this.onSelectionChanged,
     this.reorderableRows = false,
     this.onRowsReordered,
@@ -140,6 +142,15 @@ class HyperTable<T> extends StatefulWidget {
   /// Independent, controlled row highlights (for example, the playing item).
   /// Highlighting does not select a row or change its interactions.
   final Set<Object> highlightedKeys;
+
+  /// 整行底色，画在高亮和选中下面，包含勾选列、拖动列。
+  /// 返回 null 时仍用斑马纹。
+  final Color? Function(T row)? rowBackground;
+
+  /// Progress painted over the row background, below highlight and selection.
+  /// Null means no progress. The fill runs from the reading start across the
+  /// visible row, including pinned, selection and drag columns.
+  final HyperTableRowProgress? Function(T row)? rowProgress;
   final ValueChanged<Set<Object>>? onSelectionChanged;
   final ValueChanged<List<T>>? onRowsReordered;
 
@@ -1716,6 +1727,65 @@ class _HyperTableState<T> extends State<HyperTable<T>>
     );
   }
 
+  Widget _rowProgressSurface(
+    BuildContext context,
+    T data,
+    trina.TrinaGridStateManager manager,
+    Widget child,
+  ) {
+    if (widget.rowProgress == null) return child;
+    final progress =
+        widget.rowProgress!(data) ??
+        const HyperTableRowProgress(value: 0, color: Colors.transparent);
+    return TweenAnimationBuilder<HyperTableRowProgress>(
+      tween: _HyperTableRowProgressTween(
+        begin: HyperTableRowProgress(value: 0, color: progress.color),
+        end: progress,
+      ),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : _resolved!.duration!,
+      curve: _resolved!.curve!,
+      child: child,
+      builder: (context, value, child) => CustomPaint(
+        painter: _HyperTableRowProgressPainter(
+          progress: value,
+          repaint: manager.scroll.bodyRowsHorizontal,
+          rect: (size) {
+            final stack =
+                _rowsStackKey.currentContext?.findRenderObject() as RenderBox?;
+            final segment = context.findRenderObject() as RenderBox?;
+            if (stack == null ||
+                !stack.hasSize ||
+                segment == null ||
+                !segment.hasSize) {
+              return Rect.zero;
+            }
+            final origin = stack.globalToLocal(
+              segment.localToGlobal(Offset.zero),
+            );
+            final width = math.min(
+              stack.size.width,
+              manager.columns
+                  .where((column) => !column.hide)
+                  .fold(0.0, (width, column) => width + column.width),
+            );
+            final filled = width * value.value.clamp(0.0, 1.0);
+            final left =
+                (Directionality.of(context) == TextDirection.rtl
+                    ? stack.size.width - width
+                    : 0) +
+                (Directionality.of(context) == TextDirection.rtl
+                    ? width - filled
+                    : 0);
+            return Rect.fromLTWH(left - origin.dx, 0, filled, size.height);
+          },
+        ),
+        child: child,
+      ),
+    );
+  }
+
   Widget _rowSurface(
     BuildContext context,
     Widget child,
@@ -1789,64 +1859,71 @@ class _HyperTableState<T> extends State<HyperTable<T>>
             curve: s.curve!,
             decoration: BoxDecoration(color: s.background),
             child: ColoredBox(
-              color: _striped && index.isOdd
-                  ? s.stripeBackground!
-                  : Colors.transparent,
-              child: AnimatedContainer(
-                duration: MediaQuery.of(context).disableAnimations
-                    ? Duration.zero
-                    : s.duration!,
-                curve: s.curve!,
-                color: highlighted
-                    ? s.highlightedBackground
-                    : Colors.transparent,
-                child: AnimatedContainer(
+              color:
+                  widget.rowBackground?.call(data) ??
+                  (_striped && index.isOdd
+                      ? s.stripeBackground!
+                      : Colors.transparent),
+              child: _rowProgressSurface(
+                context,
+                data,
+                manager,
+                AnimatedContainer(
                   duration: MediaQuery.of(context).disableAnimations
                       ? Duration.zero
-                      : (_hoverLift ? s.liftDuration! : s.duration!),
+                      : s.duration!,
                   curve: s.curve!,
-                  foregroundDecoration: HyperBoxDecoration(
-                    border: Border(
-                      left:
-                          Directionality.of(context) == TextDirection.ltr &&
-                              markerAtStart
-                          ? marker
-                          : BorderSide.none,
-                      right:
-                          Directionality.of(context) == TextDirection.rtl &&
-                              markerAtStart
-                          ? marker
-                          : BorderSide.none,
-                      bottom: BorderSide(
-                        color: hideSeparator
-                            ? s.borderColor!.withValues(alpha: 0)
-                            : s.borderColor!,
-                        width: s.borderWidth!,
+                  color: highlighted
+                      ? s.highlightedBackground
+                      : Colors.transparent,
+                  child: AnimatedContainer(
+                    duration: MediaQuery.of(context).disableAnimations
+                        ? Duration.zero
+                        : (_hoverLift ? s.liftDuration! : s.duration!),
+                    curve: s.curve!,
+                    foregroundDecoration: HyperBoxDecoration(
+                      border: Border(
+                        left:
+                            Directionality.of(context) == TextDirection.ltr &&
+                                markerAtStart
+                            ? marker
+                            : BorderSide.none,
+                        right:
+                            Directionality.of(context) == TextDirection.rtl &&
+                                markerAtStart
+                            ? marker
+                            : BorderSide.none,
+                        bottom: BorderSide(
+                          color: hideSeparator
+                              ? s.borderColor!.withValues(alpha: 0)
+                              : s.borderColor!,
+                          width: s.borderWidth!,
+                        ),
                       ),
                     ),
+                    // A missing decoration fades the state color's alpha without
+                    // interpolating its RGB channels from transparent black.
+                    decoration: widget.selectedKeys.contains(key)
+                        ? BoxDecoration(
+                            color: _hoverLift && hovered == key
+                                ? s.liftBackground ?? s.selectedBackground
+                                : s.selectedBackground,
+                            borderRadius: _hoverLift && hovered == key
+                                ? _liftSegmentRadius(context)
+                                : null,
+                          )
+                        : hovered == key
+                        ? BoxDecoration(
+                            color: _hoverLift
+                                ? s.liftBackground
+                                : s.hoverBackground,
+                            borderRadius: _hoverLift
+                                ? _liftSegmentRadius(context)
+                                : null,
+                          )
+                        : null,
+                    child: rowChild,
                   ),
-                  // A missing decoration fades the state color's alpha without
-                  // interpolating its RGB channels from transparent black.
-                  decoration: widget.selectedKeys.contains(key)
-                      ? BoxDecoration(
-                          color: _hoverLift && hovered == key
-                              ? s.liftBackground ?? s.selectedBackground
-                              : s.selectedBackground,
-                          borderRadius: _hoverLift && hovered == key
-                              ? _liftSegmentRadius(context)
-                              : null,
-                        )
-                      : hovered == key
-                      ? BoxDecoration(
-                          color: _hoverLift
-                              ? s.liftBackground
-                              : s.hoverBackground,
-                          borderRadius: _hoverLift
-                              ? _liftSegmentRadius(context)
-                              : null,
-                        )
-                      : null,
-                  child: rowChild,
                 ),
               ),
             ),
@@ -2987,6 +3064,37 @@ class _TableRowForeground extends ChangeNotifier {
     _controller?.dispose();
     super.dispose();
   }
+}
+
+class _HyperTableRowProgressTween extends Tween<HyperTableRowProgress> {
+  _HyperTableRowProgressTween({required super.begin, required super.end});
+
+  @override
+  HyperTableRowProgress lerp(double t) => HyperTableRowProgress(
+    value: (begin!.value + (end!.value - begin!.value) * t).clamp(0.0, 1.0),
+    color: Color.lerp(begin!.color, end!.color, t)!,
+  );
+}
+
+class _HyperTableRowProgressPainter extends CustomPainter {
+  _HyperTableRowProgressPainter({
+    required this.progress,
+    required this.rect,
+    super.repaint,
+  });
+  final HyperTableRowProgress progress;
+  final Rect Function(Size) rect;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.drawRect(rect(size), Paint()..color = progress.color);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_HyperTableRowProgressPainter oldDelegate) => true;
 }
 
 class _HyperTableLiftPainter extends CustomPainter {

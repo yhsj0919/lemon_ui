@@ -4,6 +4,34 @@
 
 ## 基本用法
 
+### 按行底色与进度背景
+
+`rowBackground` 设置包含勾选列、拖动列与固定列的整行底色，返回 null 继承斑马纹，
+显式透明色则关闭该行斑马纹。`rowProgress` 接收强类型比例与颜色，比例为 0～1，
+null 表示无进度；进度覆盖当前可见整行宽度，RTL 从右侧开始，固定列不重复计算比例。
+更新比例与颜色沿用表格 duration / curve，系统减少动画时立即更新。
+
+```dart
+HyperTable<ScheduleRow>(
+  columns: columns,
+  rows: rows,
+  rowKey: (row) => row.id,
+  rowBackground: (row) => row.temp_fixed_active == true
+      ? fixedScreenRowTint
+      : null,
+  rowProgress: (row) => HyperTableRowProgress(
+    value: row.progress, // 0.0 ～ 1.0
+    color: progressColor,
+  ),
+  highlightedKeys: playingKeys,
+  selectedKeys: selectedKeys,
+)
+```
+
+绘制顺序为整行底色（或斑马纹）→进度色→高亮→选中/悬停。
+高亮与选中色不透明时完全盖住下层。单元格保持透明，仅处理内容和内边距，
+不要再用 ColoredBox 重复绘制业务行色，否则数据列会遮挡上层状态，且无法覆盖控制列。
+
 父布局提供有限宽高。列 id 和 `rowKey` 必须稳定且唯一；不要原地修改 columns 或 rows 列表，更新时传入新列表。
 
 普通单元格的激活与失活边框默认不绘制，各种 `selectionMode` 保持一致。

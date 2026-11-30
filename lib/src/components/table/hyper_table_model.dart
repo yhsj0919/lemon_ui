@@ -14,6 +14,16 @@ enum HyperTableDataMode { local, paginated, infinite }
 
 enum HyperTableSelectionMode { none, single, multiple }
 
+/// Data-driven row progress. [value] is a normalized ratio from zero to one.
+@immutable
+final class HyperTableRowProgress {
+  const HyperTableRowProgress({required this.value, required this.color})
+    : assert(value >= 0 && value <= 1);
+
+  final double value;
+  final Color color;
+}
+
 enum HyperTableSortDirection { ascending, descending }
 
 /// A column with stable identity, a value reader and optional custom content.

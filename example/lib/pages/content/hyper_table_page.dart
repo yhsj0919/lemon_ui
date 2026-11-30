@@ -26,6 +26,8 @@ class _Record {
 }
 
 class _HyperTablePageState extends State<HyperTableDemoPage> {
+  double _rowProgress = .4;
+  Set<Object> _backgroundSelection = {3};
   _TablePreviewState _previewState = _TablePreviewState.normal;
   Completer<void>? _pendingPreview;
   bool _previewFailNext = false;
@@ -631,6 +633,52 @@ class _HyperTablePageState extends State<HyperTableDemoPage> {
             treeColumnId: 'name',
             hasChildren: (r) => r.depth < 2,
             childrenLoader: _loadChildren,
+          ),
+        ),
+        SizedBox(height: s.sectionSpacing),
+        const HyperText(
+          '实例行色与进度背景覆盖',
+          variant: HyperTextVariant.subsectionTitle,
+        ),
+        const HyperText(
+          '示例显式覆盖整行底色与进度色；第 2 行高亮，第 3 行初始选中。拖动比例查看覆盖，控制列与固定列共用进度。',
+        ),
+        HyperSlider(
+          value: _rowProgress,
+          onChanged: (value) => setState(() => _rowProgress = value),
+        ),
+        SizedBox(
+          height: 240,
+          child: HyperTable<int>(
+            columns: [
+              HyperTableColumn(
+                id: 'id',
+                title: '序号',
+                value: (row) => row,
+                width: 80,
+                pin: HyperTableColumnPin.start,
+              ),
+              HyperTableColumn(
+                id: 'name',
+                title: '节目',
+                value: (row) => '节目 $row',
+                widthMode: HyperTableColumnWidthMode.flex,
+              ),
+            ],
+            rows: const [1, 2, 3],
+            rowKey: (row) => row,
+            rowBackground: (_) => HyperTheme.of(context).colors.surfaceMuted,
+            rowProgress: (_) => HyperTableRowProgress(
+              value: _rowProgress,
+              color: HyperTheme.of(context).colors.primary
+                  .withValues(alpha: .2),
+            ),
+            highlightedKeys: const {2},
+            selectedKeys: _backgroundSelection,
+            selectionMode: HyperTableSelectionMode.multiple,
+            onSelectionChanged: (keys) =>
+                setState(() => _backgroundSelection = keys),
+            reorderableRows: true,
           ),
         ),
         SizedBox(height: s.sectionSpacing),

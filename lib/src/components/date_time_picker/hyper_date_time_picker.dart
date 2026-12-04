@@ -936,7 +936,8 @@ class _RangePanelState extends State<_RangePanel> {
   );
   late DateTime end = widget.bounds.clamp(widget.value?.end ?? start);
   late bool _hasEnd = widget.value != null;
-  late bool _pickingCalendarEnd = widget.value == null;
+  late bool _pickingCalendarEnd =
+      widget.value == null || start.isAtSameMomentAs(end);
   @override
   void initState() {
     super.initState();

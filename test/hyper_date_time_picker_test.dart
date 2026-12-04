@@ -64,7 +64,7 @@ void main() {
       tester,
       HyperDateTimeRangePicker(
         mode: HyperDateTimePickerMode.date,
-        value: DateTimeRange(start: old, end: old),
+        value: DateTimeRange(start: old, end: DateTime(2026, 12, 5)),
         onChanged: (value) => result = value,
       ),
       device: HyperDeviceType.desktop,
@@ -189,8 +189,10 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(endpointDay('2026-11-3', start: true));
-        await tester.pumpAndSettle();
+        if (endDay != 3) {
+          await tester.tap(endpointDay('2026-11-3', start: true));
+          await tester.pumpAndSettle();
+        }
         await tester.tap(endpointDay('2026-11-15'));
         await tester.pumpAndSettle();
         await confirm(tester);

@@ -40,12 +40,14 @@ class HyperCalendar extends StatefulWidget {
   }) : range = false,
        initialRangeStart = null,
        rangeValue = null,
-       onRangeChanged = null;
+       onRangeChanged = null,
+       rangeEndOnly = false;
   const HyperCalendar.range({
     super.key,
     required DateTimeRange? value,
     required ValueChanged<DateTimeRange>? onChanged,
     this.initialRangeStart,
+    this.rangeEndOnly = false,
     this.firstDate,
     this.lastDate,
     this.initialMonth,
@@ -73,6 +75,9 @@ class HyperCalendar extends StatefulWidget {
   ///
   /// 仅初始化选取过程，完成后仍可通过两次点击重新选择范围。
   final DateTime? initialRangeStart;
+
+  /// Keeps the current start date while choosing a new end date.
+  final bool rangeEndOnly;
   final ValueChanged<DateTime>? onChanged, onDisplayedMonthChanged;
   final ValueChanged<DateTimeRange>? onRangeChanged;
   final bool Function(DateTime)? selectableDayPredicate;
@@ -107,6 +112,7 @@ class _HyperCalendarState extends State<HyperCalendar> {
     );
     final initialStart = widget.initialRangeStart;
     if (widget.range &&
+        (!widget.rangeEndOnly || widget.rangeValue == null) &&
         initialStart != null &&
         available(_date(initialStart))) {
       pending = _date(initialStart);
@@ -166,6 +172,15 @@ class _HyperCalendarState extends State<HyperCalendar> {
     if (!enabled || !available(d)) return;
     if (!widget.range) {
       widget.onChanged!(d);
+      return;
+    }
+    final fixedStart = widget.rangeValue?.start ?? widget.initialRangeStart;
+    if (widget.rangeEndOnly && fixedStart != null) {
+      final start = _date(fixedStart);
+      if (d.isBefore(start) || !available(start) || !validRange(start, d))
+        return;
+      setState(() => pending = null);
+      widget.onRangeChanged!(DateTimeRange(start: start, end: d));
       return;
     }
     if (pending == null) {
@@ -260,7 +275,12 @@ class _HyperCalendarState extends State<HyperCalendar> {
                 end != null &&
                 !d.isBefore(_date(start)) &&
                 !d.isAfter(_date(end));
-            final allowed = available(d);
+            final fixedStart = widget.rangeEndOnly
+                ? widget.rangeValue?.start ?? widget.initialRangeStart
+                : null;
+            final allowed =
+                available(d) &&
+                (fixedStart == null || !d.isBefore(_date(fixedStart)));
             final rangeBorder =
                 style.rangeBorder ?? BorderSide(color: theme.colors.outline);
             final color = selected

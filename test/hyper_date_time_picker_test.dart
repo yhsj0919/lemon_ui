@@ -48,6 +48,28 @@ Future<void> confirm(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('repeated end edits across years preserve the start timestamp', (
+    tester,
+  ) async {
+    final start = DateTime(2026, 12, 20, 9, 15);
+    DateTimeRange? result;
+    await open(
+      tester,
+      HyperDateTimeRangePicker(
+        value: DateTimeRange(start: start, end: DateTime(2027, 1, 5, 18, 30)),
+        onChanged: (value) => result = value,
+      ),
+      device: HyperDeviceType.desktop,
+    );
+    for (final day in [12, 22]) {
+      await tester.tap(find.byKey(ValueKey('calendar-2027-1-$day')));
+      await tester.pumpAndSettle();
+    }
+    await confirm(tester);
+    expect(result?.start, start);
+    expect(result?.end, DateTime(2027, 1, 22, 18, 30));
+  });
+
   for (final endDay in [3, 10]) {
     testWidgets(
       'existing range ending on $endDay selects end once on every opening',
@@ -309,6 +331,9 @@ void main() {
         device: HyperDeviceType.desktop,
       );
       if (mode == HyperDateTimePickerMode.date) {
+        await tester.ensureVisible(find.text('重新选择起止日期'));
+        await tester.tap(find.text('重新选择起止日期'));
+        await tester.pumpAndSettle();
         final calendar = tester.widget<HyperCalendar>(
           find.byType(HyperCalendar),
         );

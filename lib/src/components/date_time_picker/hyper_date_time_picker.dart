@@ -935,6 +935,7 @@ class _RangePanelState extends State<_RangePanel> {
   );
   late DateTime end = widget.bounds.clamp(widget.value?.end ?? start);
   late bool _hasEnd = widget.value != null;
+  bool _selectNewRange = false;
   @override
   void initState() {
     super.initState();
@@ -964,8 +965,9 @@ class _RangePanelState extends State<_RangePanel> {
         if (widget.bounds.hasDate &&
             HyperTheme.sizesOf(context).deviceType == HyperDeviceType.desktop)
           HyperCalendar.range(
-            key: const ValueKey('range-calendar'),
-            initialRangeStart: local(start),
+            key: ValueKey(('range-calendar', _selectNewRange)),
+            initialRangeStart: _selectNewRange ? null : local(start),
+            rangeEndOnly: !_selectNewRange,
             value: !_hasEnd
                 ? null
                 : DateTimeRange(
@@ -978,16 +980,17 @@ class _RangePanelState extends State<_RangePanel> {
             onChanged: (range) {
               setState(() {
                 _hasEnd = true;
-                start = widget.bounds.clamp(
-                  DateTime.utc(
-                    range.start.year,
-                    range.start.month,
-                    range.start.day,
-                    start.hour,
-                    start.minute,
-                    start.second,
-                  ),
-                );
+                if (_selectNewRange)
+                  start = widget.bounds.clamp(
+                    DateTime.utc(
+                      range.start.year,
+                      range.start.month,
+                      range.start.day,
+                      start.hour,
+                      start.minute,
+                      start.second,
+                    ),
+                  );
                 end = widget.bounds.clamp(
                   DateTime.utc(
                     range.end.year,
@@ -1001,6 +1004,12 @@ class _RangePanelState extends State<_RangePanel> {
               });
               widget.onValidationChanged(!start.isAfter(end));
             },
+          ),
+        if (widget.bounds.hasDate &&
+            HyperTheme.sizesOf(context).deviceType == HyperDeviceType.desktop)
+          HyperButton.text(
+            onPressed: () => setState(() => _selectNewRange = !_selectNewRange),
+            child: Text(_selectNewRange ? '仅调整结束日期' : '重新选择起止日期'),
           ),
         if (widget.bounds.mode != HyperDateTimePickerMode.date ||
             HyperTheme.sizesOf(context).deviceType != HyperDeviceType.desktop)

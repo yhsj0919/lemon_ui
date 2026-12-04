@@ -6,20 +6,14 @@ import 'package:lemon_ui/src/components/overlay/hyper_overlay_material.dart';
 
 void main() {
   final colors = HyperThemeData.light().colors;
-  test('菜单默认外阴影采用 macOS 27 官方亮暗参数，降级保持一致', () {
+  test('菜单默认使用单层主题阴影，降级保持一致', () {
     for (final theme in [HyperThemeData.light(), HyperThemeData.dark()]) {
       final colors = theme.colors;
       final expected = [
         BoxShadow(
-          color: Colors.black.withValues(alpha: .30),
-          blurRadius: 24,
+          color: colors.scrim.withValues(alpha: .12),
+          blurRadius: 12,
           offset: const Offset(0, 4),
-        ),
-        BoxShadow(
-          color: Colors.black.withValues(
-            alpha: colors.brightness == Brightness.dark ? .80 : .20,
-          ),
-          spreadRadius: .5,
         ),
       ];
       final surface = resolveHyperMenuSurfaceStyle(

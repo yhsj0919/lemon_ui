@@ -58,7 +58,7 @@ HyperLiftStyle resolveHyperLiftStyle(
     pressedOffset: m.pressedOffset,
     hoverScale: 1.008,
     pressedScale: .995,
-    hoverShadows: [HyperOverlayMaterial.defaultElevationShadow],
+    hoverShadows: HyperOverlayMaterial.defaultShadowsFor(t.colors),
     pressedShadows: const [],
     shadowRadius: m.shadowRadius,
     duration: t.motion.standardDuration,

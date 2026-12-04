@@ -229,7 +229,7 @@ void main() {
     HyperDateTimePickerMode.date,
     HyperDateTimePickerMode.dateTime,
   ]) {
-    testWidgets('empty $mode range accepts two date clicks', (
+    testWidgets('empty $mode range has a default start and waits for the end', (
       tester,
     ) async {
       DateTimeRange? result;
@@ -249,10 +249,10 @@ void main() {
       expect(
         tester
             .widget<HyperCalendar>(
-              find.byKey(const ValueKey('range-end-calendar')),
+              find.byKey(const ValueKey('range-start-calendar')),
             )
             .value,
-        isNull,
+        mode == HyperDateTimePickerMode.date ? DateTime(2200, 1, 10) : start,
       );
       final confirmButton = tester.widget<HyperButton>(
         find
@@ -266,8 +266,6 @@ void main() {
           matching: find.byKey(const ValueKey('calendar-previous')),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(endpointDay('2200-1-10', start: true));
       await tester.pumpAndSettle();
       await tester.tap(endpointDay('2200-1-15'));
       await tester.pumpAndSettle();

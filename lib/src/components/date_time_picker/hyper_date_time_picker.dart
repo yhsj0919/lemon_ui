@@ -936,6 +936,7 @@ class _RangePanelState extends State<_RangePanel> {
   );
   late DateTime end = widget.bounds.clamp(widget.value?.end ?? start);
   late bool _hasEnd = widget.value != null;
+  bool _endEdited = false;
   @override
   void initState() {
     super.initState();
@@ -991,9 +992,11 @@ class _RangePanelState extends State<_RangePanel> {
             setState(() {
               if (isStart) {
                 start = date;
+                if (!_endEdited && start.isAfter(end)) _hasEnd = false;
               } else {
                 end = date;
                 _hasEnd = true;
+                _endEdited = true;
               }
             });
             widget.onValidationChanged(_hasEnd && !start.isAfter(end));
@@ -1120,7 +1123,10 @@ class _RangePanelState extends State<_RangePanel> {
                         onConfirm: (_) {},
                         showActions: false,
                         onDraftChanged: (v) {
-                          setState(() => end = v);
+                          setState(() {
+                            end = v;
+                            _endEdited = true;
+                          });
                           widget.onValidationChanged(!start.isAfter(end));
                         },
                       ),

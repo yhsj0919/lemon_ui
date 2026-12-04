@@ -55,6 +55,40 @@ Finder endpointDay(String date, {bool start = false}) => find.descendant(
 );
 
 void main() {
+  testWidgets('moving start beyond the old end waits for a new end', (
+    tester,
+  ) async {
+    final old = DateTime(2026, 12, 4);
+    DateTimeRange? result;
+    await open(
+      tester,
+      HyperDateTimeRangePicker(
+        mode: HyperDateTimePickerMode.date,
+        value: DateTimeRange(start: old, end: old),
+        onChanged: (value) => result = value,
+      ),
+      device: HyperDeviceType.desktop,
+    );
+    await tester.tap(endpointDay('2026-12-13', start: true));
+    await tester.pumpAndSettle();
+    expect(find.text('结束不能早于开始'), findsNothing);
+    expect(
+      tester
+          .widget<HyperCalendar>(
+            find.byKey(const ValueKey('range-end-calendar')),
+          )
+          .value,
+      isNull,
+    );
+    await tester.tap(endpointDay('2027-1-2'));
+    await tester.pumpAndSettle();
+    await confirm(tester);
+    expect(
+      result,
+      DateTimeRange(start: DateTime(2026, 12, 13), end: DateTime(2027, 1, 2)),
+    );
+  });
+
   testWidgets('repeated end edits across years preserve the start timestamp', (
     tester,
   ) async {

@@ -37,6 +37,7 @@ class HyperCalendar extends StatefulWidget {
     this.style,
     this.onDisplayedMonthChanged,
     this.panels = HyperCalendarPanels.adaptive,
+    this.highlightedRange,
   }) : range = false,
        initialRangeStart = null,
        rangeValue = null,
@@ -62,7 +63,8 @@ class HyperCalendar extends StatefulWidget {
        rangeValue = value,
        onRangeChanged = onChanged,
        value = null,
-       onChanged = null;
+       onChanged = null,
+       highlightedRange = null;
   final bool range;
   final HyperCalendarPanels panels;
 
@@ -70,6 +72,9 @@ class HyperCalendar extends StatefulWidget {
   final bool useChineseLabels;
   final DateTime? value, firstDate, lastDate, initialMonth, currentDate;
   final DateTimeRange? rangeValue;
+
+  /// A visual interval for a single-date calendar, independent of selection.
+  final DateTimeRange? highlightedRange;
 
   /// 首次打开时已选的范围起点；下一次点击直接完成区间。
   ///
@@ -224,6 +229,8 @@ class _HyperCalendarState extends State<HyperCalendar> {
         today = _date(widget.currentDate ?? DateTime.now());
     final start = pending ?? widget.rangeValue?.start,
         end = pending ?? widget.rangeValue?.end;
+    final highlightStart = widget.highlightedRange?.start ?? start;
+    final highlightEnd = widget.highlightedRange?.end ?? end;
     final firstWeekday =
         widget.firstDayOfWeek ??
         (widget.useChineseLabels ? 1 : l.firstDayOfWeekIndex);
@@ -269,12 +276,17 @@ class _HyperCalendarState extends State<HyperCalendar> {
             final selected = widget.range
                 ? _same(start, d) || _same(end, d)
                 : _same(widget.value, d);
+            // Either panel may browse to either endpoint. Keep the endpoint
+            // appearance without changing which date this panel edits.
+            final emphasized =
+                selected ||
+                _same(widget.highlightedRange?.start, d) ||
+                _same(widget.highlightedRange?.end, d);
             final inRange =
-                widget.range &&
-                start != null &&
-                end != null &&
-                !d.isBefore(_date(start)) &&
-                !d.isAfter(_date(end));
+                highlightStart != null &&
+                highlightEnd != null &&
+                !d.isBefore(_date(highlightStart)) &&
+                !d.isAfter(_date(highlightEnd));
             final fixedStart = widget.rangeEndOnly
                 ? widget.rangeValue?.start ?? widget.initialRangeStart
                 : null;
@@ -282,8 +294,13 @@ class _HyperCalendarState extends State<HyperCalendar> {
                 available(d) &&
                 (fixedStart == null || !d.isBefore(_date(fixedStart)));
             final rangeBorder =
-                style.rangeBorder ?? BorderSide(color: theme.colors.outline);
-            final color = selected
+                style.rangeBorder ??
+                BorderSide(
+                  color: widget.highlightedRange != null
+                      ? theme.colors.primary.withValues(alpha: .45)
+                      : theme.colors.outline,
+                );
+            final color = emphasized
                 ? style.selectedForegroundColor ?? theme.colors.onPrimary
                 : !allowed
                 ? style.disabledColor ?? theme.colors.disabled
@@ -306,7 +323,7 @@ class _HyperCalendarState extends State<HyperCalendar> {
                     : states.contains(HyperControlState.hovered)
                     ? button.hoverOverlayOpacity ?? metrics.hoverOverlayOpacity
                     : 0.0;
-                final fill = selected
+                final fill = emphasized
                     ? style.selectedColor ?? theme.colors.primary
                     : Colors.transparent;
                 final duration = MediaQuery.disableAnimationsOf(context)
@@ -325,12 +342,14 @@ class _HyperCalendarState extends State<HyperCalendar> {
                             decoration: BoxDecoration(
                               color: inRange
                                   ? style.rangeColor ??
-                                        theme.colors.surfaceMuted
+                                        (widget.highlightedRange != null
+                                            ? theme.colors.primaryContainer
+                                            : theme.colors.surfaceMuted)
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(radius),
                               border:
                                   inRange &&
-                                      !selected &&
+                                      !emphasized &&
                                       rangeBorder.style != BorderStyle.none &&
                                       rangeBorder.width > 0
                                   ? Border.fromBorderSide(rangeBorder)

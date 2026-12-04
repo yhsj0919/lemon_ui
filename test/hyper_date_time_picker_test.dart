@@ -69,6 +69,24 @@ void main() {
       device: HyperDeviceType.desktop,
     );
     final right = find.byKey(const ValueKey('range-end-calendar'));
+    final left = find.byKey(const ValueKey('range-start-calendar'));
+    final gap = HyperTheme.sizesOf(tester.element(left)).menu.padding;
+    expect(
+      tester.getRect(right).left - tester.getRect(left).right,
+      greaterThanOrEqualTo(gap * 3 - .01),
+    );
+    final inside = endpointDay('2026-12-21', start: true);
+    final rangeColor = HyperTheme.of(tester.element(inside))
+        .colors
+        .primaryContainer;
+    expect(
+      tester
+          .widgetList<DecoratedBox>(
+            find.descendant(of: inside, matching: find.byType(DecoratedBox)),
+          )
+          .any((box) => (box.decoration as BoxDecoration).color == rangeColor),
+      isTrue,
+    );
     await tester.tap(
       find.descendant(
         of: right,
@@ -82,6 +100,34 @@ void main() {
       await tester.tap(endpointDay('2027-2-$day'));
       await tester.pumpAndSettle();
     }
+    Future<void> flip(String direction) async {
+      await tester.tap(
+        find.descendant(
+          of: right,
+          matching: find.byKey(ValueKey('calendar-$direction')),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    bool painted(Finder day, Color color) => tester
+        .widgetList<DecoratedBox>(
+          find.descendant(of: day, matching: find.byType(DecoratedBox)),
+        )
+        .any(
+          (box) =>
+              box.decoration is BoxDecoration &&
+              (box.decoration as BoxDecoration).color == color,
+        );
+
+    final primary = HyperTheme.of(tester.element(right)).colors.primary;
+    await flip('previous');
+    expect(painted(endpointDay('2027-1-15'), rangeColor), isTrue);
+    await flip('previous');
+    expect(painted(endpointDay('2026-12-20'), primary), isTrue);
+    await flip('next');
+    await flip('next');
+    expect(painted(endpointDay('2027-2-22'), primary), isTrue);
     await confirm(tester);
     expect(result?.start, start);
     expect(result?.end, DateTime(2027, 2, 22, 18, 30));

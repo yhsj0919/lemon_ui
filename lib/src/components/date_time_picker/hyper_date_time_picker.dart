@@ -867,7 +867,8 @@ class _RangePickerHostState extends State<HyperDateTimeRangePicker> {
                             ? HyperTheme.sizesOf(context).select.width
                             : HyperTheme.sizesOf(context).calendar.width) *
                         2 +
-                    HyperTheme.sizesOf(context).menu.padding
+                    HyperTheme.sizesOf(context).menu.padding *
+                        (mode == HyperDateTimePickerMode.time ? 1 : 5)
               : HyperTheme.sizesOf(context).calendar.width,
           maxPanelHeight:
               HyperSelectTheme.of(context)
@@ -956,6 +957,9 @@ class _RangePanelState extends State<_RangePanel> {
             isStart ? 'range-start-calendar' : 'range-end-calendar',
           ),
           value: isStart || _hasEnd ? local(endpoint) : null,
+          highlightedRange: _hasEnd && !start.isAfter(end)
+              ? DateTimeRange(start: local(start), end: local(end))
+              : null,
           initialMonth: local(endpoint),
           firstDate: local(widget.bounds.min),
           lastDate: local(widget.bounds.max),
@@ -1004,25 +1008,30 @@ class _RangePanelState extends State<_RangePanel> {
           ),
         if (widget.bounds.hasDate &&
             HyperTheme.sizesOf(context).deviceType == HyperDeviceType.desktop)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = HyperTheme.sizesOf(context).calendar.width;
-              final horizontal = constraints.maxWidth >= width * 2 + gap;
-              final left = _endpointCalendar(isStart: true);
-              final right = _endpointCalendar(isStart: false);
-              return Flex(
-                direction: horizontal ? Axis.horizontal : Axis.vertical,
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: horizontal
-                    ? [
-                        Expanded(child: left),
-                        SizedBox(width: gap),
-                        Expanded(child: right),
-                      ]
-                    : [left, SizedBox(height: gap), right],
-              );
-            },
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: gap),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = HyperTheme.sizesOf(context).calendar.width;
+                final middleGap = gap * 3;
+                final horizontal =
+                    constraints.maxWidth >= width * 2 + middleGap;
+                final left = _endpointCalendar(isStart: true);
+                final right = _endpointCalendar(isStart: false);
+                return Flex(
+                  direction: horizontal ? Axis.horizontal : Axis.vertical,
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: horizontal
+                      ? [
+                          Expanded(child: left),
+                          SizedBox(width: middleGap),
+                          Expanded(child: right),
+                        ]
+                      : [left, SizedBox(height: gap), right],
+                );
+              },
+            ),
           ),
         if (widget.bounds.mode != HyperDateTimePickerMode.date ||
             HyperTheme.sizesOf(context).deviceType != HyperDeviceType.desktop)

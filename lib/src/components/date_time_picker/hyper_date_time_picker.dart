@@ -936,7 +936,7 @@ class _RangePanelState extends State<_RangePanel> {
   );
   late DateTime end = widget.bounds.clamp(widget.value?.end ?? start);
   late bool _hasEnd = widget.value != null;
-  bool _endEdited = false;
+  bool _pickingCalendarEnd = false;
   @override
   void initState() {
     super.initState();
@@ -962,47 +962,47 @@ class _RangePanelState extends State<_RangePanel> {
         initialMonth = previous;
       }
     }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(isStart ? '开始日期' : '结束日期'),
-        HyperCalendar(
-          key: ValueKey(
-            isStart ? 'range-start-calendar' : 'range-end-calendar',
+    return HyperCalendar(
+      key: ValueKey(isStart ? 'range-start-calendar' : 'range-end-calendar'),
+      value: _pickingCalendarEnd
+          ? local(start)
+          : isStart || _hasEnd
+          ? local(endpoint)
+          : null,
+      highlightedRange: _hasEnd && !start.isAfter(end)
+          ? DateTimeRange(start: local(start), end: local(end))
+          : null,
+      initialMonth: initialMonth,
+      firstDate: local(widget.bounds.min),
+      lastDate: local(widget.bounds.max),
+      panels: HyperCalendarPanels.single,
+      onChanged: (day) {
+        DateTime withTime(DateTime date, DateTime time) => widget.bounds.clamp(
+          DateTime.utc(
+            date.year,
+            date.month,
+            date.day,
+            time.hour,
+            time.minute,
+            time.second,
           ),
-          value: isStart || _hasEnd ? local(endpoint) : null,
-          highlightedRange: _hasEnd && !start.isAfter(end)
-              ? DateTimeRange(start: local(start), end: local(end))
-              : null,
-          initialMonth: initialMonth,
-          firstDate: local(widget.bounds.min),
-          lastDate: local(widget.bounds.max),
-          panels: HyperCalendarPanels.single,
-          onChanged: (day) {
-            final date = widget.bounds.clamp(
-              DateTime.utc(
-                day.year,
-                day.month,
-                day.day,
-                endpoint.hour,
-                endpoint.minute,
-                endpoint.second,
-              ),
-            );
-            setState(() {
-              if (isStart) {
-                start = date;
-                if (!_endEdited && start.isAfter(end)) _hasEnd = false;
-              } else {
-                end = date;
-                _hasEnd = true;
-                _endEdited = true;
-              }
-            });
-            widget.onValidationChanged(_hasEnd && !start.isAfter(end));
-          },
-        ),
-      ],
+        );
+        setState(() {
+          if (!_pickingCalendarEnd) {
+            start = withTime(day, start);
+            _hasEnd = false;
+            _pickingCalendarEnd = true;
+          } else {
+            final first = start;
+            final reversed = day.isBefore(DateUtils.dateOnly(local(first)));
+            start = withTime(reversed ? day : first, first);
+            end = withTime(reversed ? first : day, end);
+            _hasEnd = true;
+            _pickingCalendarEnd = false;
+          }
+        });
+        widget.onValidationChanged(_hasEnd && !start.isAfter(end));
+      },
     );
   }
 
@@ -1125,7 +1125,6 @@ class _RangePanelState extends State<_RangePanel> {
                         onDraftChanged: (v) {
                           setState(() {
                             end = v;
-                            _endEdited = true;
                           });
                           widget.onValidationChanged(!start.isAfter(end));
                         },

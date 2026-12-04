@@ -55,7 +55,7 @@ Finder endpointDay(String date, {bool start = false}) => find.descendant(
 );
 
 void main() {
-  testWidgets('moving start beyond the old end waits for a new end', (
+  testWidgets('both endpoints can be selected on the same calendar', (
     tester,
   ) async {
     final old = DateTime(2026, 12, 4);
@@ -72,24 +72,19 @@ void main() {
     await tester.tap(endpointDay('2026-12-13', start: true));
     await tester.pumpAndSettle();
     expect(find.text('结束不能早于开始'), findsNothing);
-    expect(
-      tester
-          .widget<HyperCalendar>(
-            find.byKey(const ValueKey('range-end-calendar')),
-          )
-          .value,
-      isNull,
-    );
-    await tester.tap(endpointDay('2027-1-2'));
+
+    expect(find.text('开始日期'), findsNothing);
+    expect(find.text('结束日期'), findsNothing);
+    await tester.tap(endpointDay('2026-12-19', start: true));
     await tester.pumpAndSettle();
     await confirm(tester);
     expect(
       result,
-      DateTimeRange(start: DateTime(2026, 12, 13), end: DateTime(2027, 1, 2)),
+      DateTimeRange(start: DateTime(2026, 12, 13), end: DateTime(2026, 12, 19)),
     );
   });
 
-  testWidgets('repeated end edits across years preserve the start timestamp', (
+  testWidgets('cross-year range preserves timestamps and highlight when browsing', (
     tester,
   ) async {
     final start = DateTime(2026, 12, 20, 9, 15);
@@ -130,10 +125,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(endpointDay('2026-12-20', start: true), findsOneWidget);
     expect(endpointDay('2027-2-22'), findsOneWidget);
-    for (final day in [12, 22]) {
-      await tester.tap(endpointDay('2027-2-$day'));
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(endpointDay('2026-12-20', start: true));
+    await tester.pumpAndSettle();
+    await tester.tap(endpointDay('2027-2-22'));
+    await tester.pumpAndSettle();
     Future<void> flip(String direction) async {
       await tester.tap(
         find.descendant(
@@ -158,8 +153,7 @@ void main() {
     await flip('previous');
     expect(painted(endpointDay('2027-1-15'), rangeColor), isTrue);
     await flip('previous');
-    expect(painted(endpointDay('2026-12-20'), rangeColor), isTrue);
-    expect(painted(endpointDay('2026-12-20'), primary), isFalse);
+    expect(painted(endpointDay('2026-12-20'), primary), isTrue);
     expect(painted(endpointDay('2026-12-20', start: true), primary), isTrue);
     await flip('next');
     await flip('next');
@@ -171,7 +165,7 @@ void main() {
 
   for (final endDay in [3, 10]) {
     testWidgets(
-      'existing range ending on $endDay selects end once on every opening',
+      'existing range ending on $endDay can be replaced on every opening',
       (tester) async {
         var value = DateTimeRange(
           start: DateTime(2026, 11, 3),
@@ -195,6 +189,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.tap(endpointDay('2026-11-3', start: true));
+        await tester.pumpAndSettle();
         await tester.tap(endpointDay('2026-11-15'));
         await tester.pumpAndSettle();
         await confirm(tester);
@@ -214,6 +210,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.tap(endpointDay('2026-11-3', start: true));
+        await tester.pumpAndSettle();
         await tester.tap(endpointDay('2026-11-20'));
         await tester.pumpAndSettle();
         await confirm(tester);
@@ -231,7 +229,7 @@ void main() {
     HyperDateTimePickerMode.date,
     HyperDateTimePickerMode.dateTime,
   ]) {
-    testWidgets('empty $mode range selects end in one calendar click', (
+    testWidgets('empty $mode range accepts two date clicks', (
       tester,
     ) async {
       DateTimeRange? result;
@@ -268,6 +266,8 @@ void main() {
           matching: find.byKey(const ValueKey('calendar-previous')),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(endpointDay('2200-1-10', start: true));
       await tester.pumpAndSettle();
       await tester.tap(endpointDay('2200-1-15'));
       await tester.pumpAndSettle();

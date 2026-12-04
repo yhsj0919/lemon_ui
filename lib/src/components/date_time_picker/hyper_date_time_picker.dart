@@ -935,17 +935,57 @@ class _RangePanelState extends State<_RangePanel> {
   );
   late DateTime end = widget.bounds.clamp(widget.value?.end ?? start);
   late bool _hasEnd = widget.value != null;
-  bool _selectNewRange = false;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onValidationChanged(!start.isAfter(end));
+      if (mounted) widget.onValidationChanged(_hasEnd && !start.isAfter(end));
     });
   }
 
   DateTime local(DateTime d) =>
       DateTime(d.year, d.month, d.day, d.hour, d.minute, d.second);
+  Widget _endpointCalendar({required bool isStart}) {
+    final endpoint = isStart ? start : end;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(isStart ? '开始日期' : '结束日期'),
+        HyperCalendar(
+          key: ValueKey(
+            isStart ? 'range-start-calendar' : 'range-end-calendar',
+          ),
+          value: isStart || _hasEnd ? local(endpoint) : null,
+          initialMonth: local(endpoint),
+          firstDate: local(widget.bounds.min),
+          lastDate: local(widget.bounds.max),
+          panels: HyperCalendarPanels.single,
+          onChanged: (day) {
+            final date = widget.bounds.clamp(
+              DateTime.utc(
+                day.year,
+                day.month,
+                day.day,
+                endpoint.hour,
+                endpoint.minute,
+                endpoint.second,
+              ),
+            );
+            setState(() {
+              if (isStart) {
+                start = date;
+              } else {
+                end = date;
+                _hasEnd = true;
+              }
+            });
+            widget.onValidationChanged(_hasEnd && !start.isAfter(end));
+          },
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final gap = HyperTheme.sizesOf(context).menu.padding;
@@ -964,52 +1004,25 @@ class _RangePanelState extends State<_RangePanel> {
           ),
         if (widget.bounds.hasDate &&
             HyperTheme.sizesOf(context).deviceType == HyperDeviceType.desktop)
-          HyperCalendar.range(
-            key: ValueKey(('range-calendar', _selectNewRange)),
-            initialRangeStart: _selectNewRange ? null : local(start),
-            rangeEndOnly: !_selectNewRange,
-            value: !_hasEnd
-                ? null
-                : DateTimeRange(
-                    start: local(start),
-                    end: local(end.isBefore(start) ? start : end),
-                  ),
-            firstDate: local(widget.bounds.min),
-            lastDate: local(widget.bounds.max),
-            panels: HyperCalendarPanels.doubleMonth,
-            onChanged: (range) {
-              setState(() {
-                _hasEnd = true;
-                if (_selectNewRange)
-                  start = widget.bounds.clamp(
-                    DateTime.utc(
-                      range.start.year,
-                      range.start.month,
-                      range.start.day,
-                      start.hour,
-                      start.minute,
-                      start.second,
-                    ),
-                  );
-                end = widget.bounds.clamp(
-                  DateTime.utc(
-                    range.end.year,
-                    range.end.month,
-                    range.end.day,
-                    end.hour,
-                    end.minute,
-                    end.second,
-                  ),
-                );
-              });
-              widget.onValidationChanged(!start.isAfter(end));
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = HyperTheme.sizesOf(context).calendar.width;
+              final horizontal = constraints.maxWidth >= width * 2 + gap;
+              final left = _endpointCalendar(isStart: true);
+              final right = _endpointCalendar(isStart: false);
+              return Flex(
+                direction: horizontal ? Axis.horizontal : Axis.vertical,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: horizontal
+                    ? [
+                        Expanded(child: left),
+                        SizedBox(width: gap),
+                        Expanded(child: right),
+                      ]
+                    : [left, SizedBox(height: gap), right],
+              );
             },
-          ),
-        if (widget.bounds.hasDate &&
-            HyperTheme.sizesOf(context).deviceType == HyperDeviceType.desktop)
-          HyperButton.text(
-            onPressed: () => setState(() => _selectNewRange = !_selectNewRange),
-            child: Text(_selectNewRange ? '仅调整结束日期' : '重新选择起止日期'),
           ),
         if (widget.bounds.mode != HyperDateTimePickerMode.date ||
             HyperTheme.sizesOf(context).deviceType != HyperDeviceType.desktop)

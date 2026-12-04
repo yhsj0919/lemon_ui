@@ -47,6 +47,13 @@ Future<void> confirm(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Finder endpointDay(String date, {bool start = false}) => find.descendant(
+  of: find.byKey(
+    ValueKey(start ? 'range-start-calendar' : 'range-end-calendar'),
+  ),
+  matching: find.byKey(ValueKey('calendar-$date')),
+);
+
 void main() {
   testWidgets('repeated end edits across years preserve the start timestamp', (
     tester,
@@ -61,13 +68,23 @@ void main() {
       ),
       device: HyperDeviceType.desktop,
     );
+    final right = find.byKey(const ValueKey('range-end-calendar'));
+    await tester.tap(
+      find.descendant(
+        of: right,
+        matching: find.byKey(const ValueKey('calendar-next')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(endpointDay('2026-12-20', start: true), findsOneWidget);
+    expect(endpointDay('2027-2-22'), findsOneWidget);
     for (final day in [12, 22]) {
-      await tester.tap(find.byKey(ValueKey('calendar-2027-1-$day')));
+      await tester.tap(endpointDay('2027-2-$day'));
       await tester.pumpAndSettle();
     }
     await confirm(tester);
     expect(result?.start, start);
-    expect(result?.end, DateTime(2027, 1, 22, 18, 30));
+    expect(result?.end, DateTime(2027, 2, 22, 18, 30));
   });
 
   for (final endDay in [3, 10]) {
@@ -89,7 +106,7 @@ void main() {
           ),
           device: HyperDeviceType.desktop,
         );
-        await tester.tap(find.byKey(const ValueKey('calendar-2026-11-15')));
+        await tester.tap(endpointDay('2026-11-15'));
         await tester.pumpAndSettle();
         await confirm(tester);
         expect(
@@ -101,7 +118,7 @@ void main() {
         );
         await tester.tap(find.byType(HyperDropdown));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('calendar-2026-11-20')));
+        await tester.tap(endpointDay('2026-11-20'));
         await tester.pumpAndSettle();
         await confirm(tester);
         expect(
@@ -136,7 +153,11 @@ void main() {
         device: HyperDeviceType.desktop,
       );
       expect(
-        tester.widget<HyperCalendar>(find.byType(HyperCalendar)).rangeValue,
+        tester
+            .widget<HyperCalendar>(
+              find.byKey(const ValueKey('range-end-calendar')),
+            )
+            .value,
         isNull,
       );
       final confirmButton = tester.widget<HyperButton>(
@@ -145,7 +166,7 @@ void main() {
             .first,
       );
       expect(confirmButton.onPressed, isNull);
-      await tester.tap(find.byKey(const ValueKey('calendar-2200-1-15')));
+      await tester.tap(endpointDay('2200-1-15'));
       await tester.pumpAndSettle();
       expect(result, isNull);
       await confirm(tester);
@@ -331,19 +352,17 @@ void main() {
         device: HyperDeviceType.desktop,
       );
       if (mode == HyperDateTimePickerMode.date) {
-        await tester.ensureVisible(find.text('重新选择起止日期'));
-        await tester.tap(find.text('重新选择起止日期'));
+        await tester.tap(endpointDay('2026-10-25', start: true));
         await tester.pumpAndSettle();
-        final calendar = tester.widget<HyperCalendar>(
-          find.byType(HyperCalendar),
+        final right = find.byKey(const ValueKey('range-end-calendar'));
+        await tester.tap(
+          find.descendant(
+            of: right,
+            matching: find.byKey(const ValueKey('calendar-next')),
+          ),
         );
-        expect(calendar.range, isTrue);
-        expect(calendar.panels, HyperCalendarPanels.doubleMonth);
-        final selected = DateTimeRange(
-          start: DateTime(2026, 10, 25),
-          end: DateTime(2026, 11, 5),
-        );
-        calendar.onRangeChanged!(selected);
+        await tester.pumpAndSettle();
+        await tester.tap(endpointDay('2026-11-5'));
         await tester.pumpAndSettle();
       } else {
         expect(find.text('开始'), findsOneWidget);

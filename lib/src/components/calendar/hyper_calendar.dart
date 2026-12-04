@@ -276,12 +276,6 @@ class _HyperCalendarState extends State<HyperCalendar> {
             final selected = widget.range
                 ? _same(start, d) || _same(end, d)
                 : _same(widget.value, d);
-            // Either panel may browse to either endpoint. Keep the endpoint
-            // appearance without changing which date this panel edits.
-            final emphasized =
-                selected ||
-                _same(widget.highlightedRange?.start, d) ||
-                _same(widget.highlightedRange?.end, d);
             final inRange =
                 highlightStart != null &&
                 highlightEnd != null &&
@@ -300,7 +294,7 @@ class _HyperCalendarState extends State<HyperCalendar> {
                       ? theme.colors.primary.withValues(alpha: .45)
                       : theme.colors.outline,
                 );
-            final color = emphasized
+            final color = selected
                 ? style.selectedForegroundColor ?? theme.colors.onPrimary
                 : !allowed
                 ? style.disabledColor ?? theme.colors.disabled
@@ -323,7 +317,7 @@ class _HyperCalendarState extends State<HyperCalendar> {
                     : states.contains(HyperControlState.hovered)
                     ? button.hoverOverlayOpacity ?? metrics.hoverOverlayOpacity
                     : 0.0;
-                final fill = emphasized
+                final fill = selected
                     ? style.selectedColor ?? theme.colors.primary
                     : Colors.transparent;
                 final duration = MediaQuery.disableAnimationsOf(context)
@@ -349,7 +343,7 @@ class _HyperCalendarState extends State<HyperCalendar> {
                               borderRadius: BorderRadius.circular(radius),
                               border:
                                   inRange &&
-                                      !emphasized &&
+                                      !selected &&
                                       rangeBorder.style != BorderStyle.none &&
                                       rangeBorder.width > 0
                                   ? Border.fromBorderSide(rangeBorder)

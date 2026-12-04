@@ -124,7 +124,9 @@ void main() {
     await flip('previous');
     expect(painted(endpointDay('2027-1-15'), rangeColor), isTrue);
     await flip('previous');
-    expect(painted(endpointDay('2026-12-20'), primary), isTrue);
+    expect(painted(endpointDay('2026-12-20'), rangeColor), isTrue);
+    expect(painted(endpointDay('2026-12-20'), primary), isFalse);
+    expect(painted(endpointDay('2026-12-20', start: true), primary), isTrue);
     await flip('next');
     await flip('next');
     expect(painted(endpointDay('2027-2-22'), primary), isTrue);
@@ -152,6 +154,13 @@ void main() {
           ),
           device: HyperDeviceType.desktop,
         );
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const ValueKey('range-end-calendar')),
+            matching: find.byKey(const ValueKey('calendar-previous')),
+          ),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(endpointDay('2026-11-15'));
         await tester.pumpAndSettle();
         await confirm(tester);
@@ -163,6 +172,13 @@ void main() {
           ),
         );
         await tester.tap(find.byType(HyperDropdown));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const ValueKey('range-end-calendar')),
+            matching: find.byKey(const ValueKey('calendar-previous')),
+          ),
+        );
         await tester.pumpAndSettle();
         await tester.tap(endpointDay('2026-11-20'));
         await tester.pumpAndSettle();
@@ -212,6 +228,13 @@ void main() {
             .first,
       );
       expect(confirmButton.onPressed, isNull);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('range-end-calendar')),
+          matching: find.byKey(const ValueKey('calendar-previous')),
+        ),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(endpointDay('2200-1-15'));
       await tester.pumpAndSettle();
       expect(result, isNull);
@@ -400,14 +423,8 @@ void main() {
       if (mode == HyperDateTimePickerMode.date) {
         await tester.tap(endpointDay('2026-10-25', start: true));
         await tester.pumpAndSettle();
-        final right = find.byKey(const ValueKey('range-end-calendar'));
-        await tester.tap(
-          find.descendant(
-            of: right,
-            matching: find.byKey(const ValueKey('calendar-next')),
-          ),
-        );
-        await tester.pumpAndSettle();
+        expect(endpointDay('2026-11-5'), findsOneWidget);
+        expect(endpointDay('2026-10-25'), findsNothing);
         await tester.tap(endpointDay('2026-11-5'));
         await tester.pumpAndSettle();
       } else {

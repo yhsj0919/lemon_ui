@@ -948,6 +948,19 @@ class _RangePanelState extends State<_RangePanel> {
       DateTime(d.year, d.month, d.day, d.hour, d.minute, d.second);
   Widget _endpointCalendar({required bool isStart}) {
     final endpoint = isStart ? start : end;
+    var initialMonth = local(endpoint);
+    if (start.year == end.year && start.month == end.month) {
+      final next = DateTime(end.year, end.month + 1);
+      final previous = DateTime(start.year, start.month - 1);
+      if (!next.isAfter(local(widget.bounds.max))) {
+        if (!isStart) initialMonth = next;
+      } else if (isStart &&
+          !previous.isBefore(
+            DateTime(widget.bounds.min.year, widget.bounds.min.month),
+          )) {
+        initialMonth = previous;
+      }
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -960,7 +973,7 @@ class _RangePanelState extends State<_RangePanel> {
           highlightedRange: _hasEnd && !start.isAfter(end)
               ? DateTimeRange(start: local(start), end: local(end))
               : null,
-          initialMonth: local(endpoint),
+          initialMonth: initialMonth,
           firstDate: local(widget.bounds.min),
           lastDate: local(widget.bounds.max),
           panels: HyperCalendarPanels.single,
